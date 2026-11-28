@@ -15,6 +15,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
 
   <style>
     :root {
@@ -336,6 +338,13 @@
       font: 15px/1.65 "Courier New", Consolas, monospace;
       overflow: hidden;
     }
+
+    .CodeMirror-foldgutter { width: 18px; }
+    .CodeMirror-foldgutter-open, .CodeMirror-foldgutter-folded { color: #79c99a; cursor: pointer; }
+    .CodeMirror-foldgutter-open:after { content: "▾"; }
+    .CodeMirror-foldgutter-folded:after { content: "▸"; }
+    .CodeMirror-foldgutter-open, .CodeMirror-foldgutter-folded { font-size: 13px; }
+    .CodeMirror-foldmarker { color: #9ca3af; background: #263341; border-radius: 4px; padding: 0 5px; }
 
     .CodeMirror-focused {
       border-color: var(--accent);
@@ -1045,7 +1054,28 @@
     @media (max-width: 360px) {
       .toolbar { grid-template-columns: 1fr; }
     }
-  </style>
+  
+    /* IDE workspace improvements: fixed viewport, independent editor scrolling */
+    html, body { height: 100%; overflow: hidden; }
+    body { min-height: 100vh; display:flex; flex-direction:column; }
+    .main { flex:1; min-height:0; height:calc(100vh - 130px); max-height:calc(100vh - 130px); }
+    .editor-panel,.console-panel { min-height:0; height:100%; }
+    .editor-wrap,.console-wrap { min-height:0; overflow:hidden; }
+    .CodeMirror { min-height:0; height:100%; flex:1; overflow:hidden; }
+    .CodeMirror-scroll { overflow:auto !important; }
+    #output { min-height:0; height:100%; max-height:100%; overflow:auto; }
+    .compiler-problems { flex:1; min-height:0; overflow:auto; margin:0; padding:15px; white-space:pre-wrap;
+      border:1px solid #2b333e; border-radius:10px; background:#17121a; color:#fca5a5;
+      font:14px/1.65 Consolas, monospace; }
+    @media(max-width:900px) { html,body {height:auto;overflow:auto;} .main {height:auto;max-height:none;}
+      .editor-panel,.console-panel {height:auto;min-height:520px;} .CodeMirror {min-height:355px;height:355px;} }
+
+
+    /* Always-available dock restore control */
+    #restoreOutputDockBtn { position:fixed; right:18px; bottom:18px; z-index:9999; display:none; padding:11px 16px; border-radius:10px; border:1px solid var(--accent); background:var(--accent); color:#fff; font-weight:700; cursor:pointer; box-shadow:0 5px 18px rgba(0,0,0,.35); }
+    #restoreOutputDockBtn:hover { filter:brightness(1.12); }
+
+</style>
 </head>
 
 <body>
@@ -1108,7 +1138,8 @@
         </div>
 
         <div class="viewer-controls">
-          <button id="outputViewBtn" class="viewer-btn active" type="button">Output</button>
+          <button id="outputViewBtn" class="viewer-btn active" type="button">Run</button>
+          <button id="problemsViewBtn" class="viewer-btn" type="button">Problems</button>
           <button id="flowchartViewBtn" class="viewer-btn" type="button">Flowchart</button>
           <button id="traceTableViewBtn" class="viewer-btn" type="button">Trace Table</button>
           <button id="filesViewBtn" class="viewer-btn" type="button">Files</button>
@@ -1123,6 +1154,7 @@
 
       <div class="console-wrap">
         <pre id="output"></pre>
+        <pre id="compilerProblems" class="compiler-problems" hidden>No diagnostics yet. Click Check Syntax.</pre>
 
         <div id="flowchartWrap" hidden>
           <div class="flowchart-toolbar">
@@ -1165,6 +1197,7 @@
       </div>
     </section>
   </main>
+  <button id="restoreOutputDockBtn" type="button" title="Restore Output panel (Ctrl+Shift+Y)">▣ Show Output</button>
 </div>
 
 <script>
@@ -1300,6 +1333,8 @@
   const outputVisibility = document.getElementById("outputVisibility");
   const mainWorkspace = document.getElementById("mainWorkspace");
   const outputViewBtn = document.getElementById("outputViewBtn");
+  const problemsViewBtn = document.getElementById("problemsViewBtn");
+  const compilerProblems = document.getElementById("compilerProblems");
   const flowchartViewBtn = document.getElementById("flowchartViewBtn");
   const flowchartWrap = document.getElementById("flowchartWrap");
   const flowchart = document.getElementById("flowchart");
@@ -1608,6 +1643,9 @@
   function applyOutputVisibility() {
     const visible = outputVisibility.checked;
     consolePanel.style.display = visible ? "" : "none";
+    const restoreDockBtn = document.getElementById("restoreOutputDockBtn");
+    if (restoreDockBtn) restoreDockBtn.style.display = visible ? "none" : "inline-flex";
+    if (visible) { mainWorkspace.style.gridTemplateColumns = ""; }
     mainWorkspace.style.gridTemplateColumns = visible
       ? ""
       : "minmax(0, 1fr)";
@@ -2719,6 +2757,8 @@
 
   function showOutputView() {
     output.style.display = "";
+    if (compilerProblems) compilerProblems.hidden = true;
+    if (problemsViewBtn) problemsViewBtn.classList.remove("active");
     if (filesWrap) filesWrap.style.display = "none";
     flowchartWrap.hidden = true;
     const traceWrap = document.getElementById("traceTableWrap");
@@ -4848,15 +4888,27 @@
   }
 
   function checkSyntax() {
-    output.textContent = "";
-
+    compilerProblems.textContent = "";
+    compilerProblems.hidden = false;
+    output.style.display = "none";
+    if (filesWrap) filesWrap.style.display = "none";
+    flowchartWrap.hidden = true;
+    const traceWrap = document.getElementById("traceTableWrap");
+    if (traceWrap) { traceWrap.hidden = true; traceWrap.style.display = "none"; }
+    outputViewBtn.classList.remove("active");
+    problemsViewBtn.classList.add("active");
+    flowchartViewBtn.classList.remove("active");
+    const traceViewBtn = document.getElementById("traceTableViewBtn"); if(traceViewBtn) traceViewBtn.classList.remove("active");
+    if(filesViewBtn) filesViewBtn.classList.remove("active");
+    viewerTitle.textContent = "Compiler / Problems";
+    viewerSubtitle.textContent = "Syntax validation and compiler diagnostics";
     try {
       validateSource(editor.getValue());
-      writeOutput("✓ Syntax check passed.");
+      compilerProblems.textContent = "✓ Compilation check passed.\n\nNo syntax errors detected.";
       setStatus("Syntax OK");
     } catch (e) {
       const line = e && e.lineNo ? `Line ${e.lineNo}: ` : "";
-      writeOutput("✗ " + line + (e && e.message ? e.message : String(e)));
+      compilerProblems.textContent = "✗ COMPILER ERROR\n\n" + line + (e && e.message ? e.message : String(e));
       setStatus("Syntax error");
     }
   }
@@ -4966,6 +5018,22 @@
     editor.focus();
   }
 
+  // Fold FUNCTION / PROCEDURE blocks like a professional IDE.
+  CodeMirror.registerHelper("fold", "cambridge-2210", function(cm, start) {
+    const lineText = cm.getLine(start.line).trim();
+    const opener = /^(PROCEDURE|FUNCTION)\b/i.exec(lineText);
+    if (!opener) return null;
+    const isProc = opener[1].toUpperCase() === "PROCEDURE";
+    const closer = isProc ? /^ENDPROCEDURE\b/i : /^ENDFUNCTION\b/i;
+    for (let n = start.line + 1; n < cm.lineCount(); n++) {
+      if (closer.test(cm.getLine(n).trim())) {
+        if (n <= start.line + 1) return null;
+        return { from: CodeMirror.Pos(start.line, lineText.length), to: CodeMirror.Pos(n, cm.getLine(n).length) };
+      }
+    }
+    return null;
+  });
+
   /* =========================================================
      Editor setup
      ========================================================= */
@@ -4974,6 +5042,10 @@
     mode: "cambridge-2210",
     theme: "2210",
     lineNumbers: true,
+    foldGutter: { rangeFinder: function(cm, start) { return CodeMirror.fold["cambridge-2210"](cm, start); } },
+    gutters: ["CodeMirror-foldgutter", "CodeMirror-linenumbers"],
+    foldOptions: { widget: " … folded block … " },
+    fold: "cambridge-2210",
     indentUnit: 4,
     tabSize: 4,
     indentWithTabs: false,
@@ -4985,6 +5057,7 @@
     extraKeys: {
       "Ctrl-Space": cm => CodeMirror.showHint(cm, pseudocodeHint, { completeSingle: false }),
       "Ctrl-Enter": compileAndRun,
+      "Ctrl-Q": cm => cm.foldCode(cm.getCursor(), null, "toggle"),
       "Cmd-Enter": compileAndRun,
       "Ctrl-N": newTab,
       "Cmd-N": newTab,
@@ -5097,6 +5170,7 @@
   });
 
   outputViewBtn.addEventListener("click", showOutputView);
+    if (problemsViewBtn) problemsViewBtn.addEventListener("click", checkSyntax);
 
   if (filesBtn) filesBtn.addEventListener("click", showFilesView);
   if (filesViewBtn) filesViewBtn.addEventListener("click", showFilesView);
@@ -5220,6 +5294,20 @@
   document.getElementById("newTabTop").addEventListener("click", newTab);
   tabPlus.addEventListener("click", newTab);
   outputVisibility.addEventListener("change", applyOutputVisibility);
+  const restoreOutputDockBtn = document.getElementById("restoreOutputDockBtn");
+  restoreOutputDockBtn.addEventListener("click", () => {
+    outputVisibility.checked = true;
+    applyOutputVisibility();
+    showOutputView();
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      outputVisibility.checked = !outputVisibility.checked;
+      applyOutputVisibility();
+      if (outputVisibility.checked) showOutputView();
+    }
+  });
 
   createIndentGuideLayer();
 
