@@ -5357,5 +5357,94 @@
   });
 })();
 </script>
+
+<style>
+/* IDE extension pack — compact, horizontally scrollable tool ribbon */
+.ide-extra-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;padding:7px 10px;background:var(--panel-2);border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;scrollbar-color:var(--accent) var(--panel-2);max-width:100%;min-height:43px;box-sizing:border-box}
+.ide-extra-bar button,.ide-mini-btn{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;cursor:pointer;font-size:12px;font-weight:600;flex:0 0 auto;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}
+.ide-extra-bar button:hover,.ide-mini-btn:hover{border-color:var(--accent);background:var(--tab-active);transform:translateY(-1px)}
+.ide-extra-bar button:focus-visible,.ide-mini-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ide-extra-bar::-webkit-scrollbar{height:7px}.ide-extra-bar::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}.ide-extra-bar::-webkit-scrollbar-track{background:var(--panel-2)}
+.toolbar{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;max-width:100%;padding-bottom:4px}
+.toolbar>*{flex:0 0 auto}
+.ide-mini-map{position:absolute;right:0;top:0;bottom:0;width:72px;z-index:4;overflow:hidden;background:rgba(28,38,49,.78);border-left:1px solid var(--border);font:4px/5px monospace;color:#9daab7;white-space:pre;opacity:.65;cursor:pointer;display:none}
+.CodeMirror.ide-minimap-on .ide-mini-map{display:block}.CodeMirror.ide-minimap-on .CodeMirror-scroll{margin-right:72px!important}
+.ide-break-gutter{width:14px}.ide-break-marker{color:#f15b5b;font-size:13px;cursor:pointer;line-height:1}
+.ide-modal{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px}
+.ide-modal-card{max-width:760px;width:100%;max-height:80vh;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;color:var(--text);box-shadow:0 20px 50px #0008}
+.ide-modal-card pre{white-space:pre-wrap;background:var(--editor);padding:12px;border-radius:8px;overflow:auto}.ide-modal-card h3{margin-top:0}
+.ide-modal-card button{background:var(--accent);border:0;border-radius:8px;color:white;padding:8px 12px;cursor:pointer}
+.ide-array-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ide-array-cell{border:1px solid var(--border);border-radius:8px;padding:9px;min-width:54px;text-align:center;background:var(--panel-2)}.ide-array-cell small{display:block;color:var(--muted)}
+body.ide-light{--bg:#f3f5f7;--panel:#fff;--panel-2:#e8edf2;--editor:#fff;--terminal:#f7f8fa;--border:#cbd5df;--border-soft:#dce2e8;--text:#1b2430;--muted:#526171;--tab:#eef2f6;--tab-active:#fff}
+.ide-dock-separator{height:7px;cursor:row-resize;background:linear-gradient(var(--border),var(--panel));flex:0 0 7px}
+ .ide-break-line{background:rgba(255,70,70,.13)}
+/* Light mode must theme the CodeMirror surface, gutters and syntax tokens together. */
+body.ide-light .CodeMirror,body.ide-light .CodeMirror-scroll,body.ide-light .CodeMirror-sizer,body.ide-light .CodeMirror-gutters{background:#ffffff!important;color:#202b36!important}
+body.ide-light .CodeMirror{border-color:#c7d0da!important}
+body.ide-light .CodeMirror-gutters{background:#f0f3f7!important;border-right:1px solid #d3dbe4!important}
+body.ide-light .CodeMirror-linenumber{color:#8491a0!important}
+body.ide-light .CodeMirror-activeline-background{background:rgba(45,115,190,.08)!important}
+body.ide-light .CodeMirror-selected{background:#cfe4ff!important}
+body.ide-light .CodeMirror-cursor{border-left:1px solid #25364a!important}
+body.ide-light .cm-s-2210 span.cm-keyword{color:#9b5900!important;font-weight:700}
+body.ide-light .cm-s-2210 span.cm-type{color:#075ea8!important;font-weight:700}
+body.ide-light .cm-s-2210 span.cm-builtin{color:#007d83!important}
+body.ide-light .cm-s-2210 span.cm-variable{color:#243342!important}
+body.ide-light .cm-s-2210 span.cm-variable-2{color:#006f9f!important}
+body.ide-light .cm-s-2210 span.cm-number{color:#1765b5!important}
+body.ide-light .cm-s-2210 span.cm-string{color:#137a43!important}
+body.ide-light .cm-s-2210 span.cm-comment{color:#77828d!important;font-style:italic}
+body.ide-light .cm-s-2210 span.cm-operator{color:#c13737!important;font-weight:700}
+body.ide-light .cm-s-2210 span.cm-atom{color:#7545ad!important;font-weight:700}
+body.ide-light .cm-s-2210 span.cm-meta{color:#7545ad!important}
+body.ide-light .cm-s-2210 span.cm-def{color:#087b42!important;font-weight:700}
+body.ide-light .CodeMirror-foldmarker{color:#536273!important;background:#e6edf5!important}
+body.ide-light .CodeMirror-foldgutter-open,body.ide-light .CodeMirror-foldgutter-folded{color:#287b50!important}
+body.ide-light .ide-mini-map{background:rgba(235,241,247,.96)!important;color:#596a7b!important}
+body.ide-light .ide-break-line{background:rgba(220,55,55,.1)!important}
+body.ide-light .ide-modal-card pre{background:#f2f5f8!important;color:#1e2936!important}
+</style>
+<script>
+(function(){
+  const cm=window.editor; // exposed below if available
+  const findEditor=()=>window.__showmikEditor||document.querySelector('.CodeMirror')?.CodeMirror;
+  const e=findEditor(); if(!e)return;
+  const toolbar=document.querySelector('.toolbar');
+  const extra=document.createElement('div');extra.className='ide-extra-bar';extra.innerHTML=
+    '<button data-cmd="format">Format Code</button><button data-cmd="find">Find</button><button data-cmd="replace">Replace</button><button data-cmd="goto">Go to Line</button><button data-cmd="foldall">Fold All</button><button data-cmd="unfoldall">Unfold All</button><button data-cmd="theme">Light/Dark</button><button data-cmd="minimap">Minimap</button><button data-cmd="breakpoints">Clear Breakpoints</button><button data-cmd="learn">Learning Mode</button><button data-cmd="arrays">Array Visualizer</button>';
+  if(toolbar)toolbar.insertAdjacentElement('afterend',extra);
+  const breakpoints=new Set();
+  const marker=line=>{const m=document.createElement('span');m.className='ide-break-marker';m.textContent='●';m.title='Breakpoint';return m;};
+  e.setOption('gutters', ['ide-break-gutter','CodeMirror-foldgutter','CodeMirror-linenumbers']);
+  e.on('gutterClick',(cm,line,gutter)=>{if(gutter==='ide-break-gutter'){if(breakpoints.has(line)){breakpoints.delete(line);cm.setGutterMarker(line,gutter,null);cm.removeLineClass(line,'background','ide-break-line')}else{breakpoints.add(line);cm.setGutterMarker(line,gutter,marker());cm.addLineClass(line,'background','ide-break-line')} }});
+  function foldRanges(){const rows=[];for(let i=0;i<e.lineCount();i++){const t=e.getLine(i).trim().toUpperCase();let op=null,cl=null;
+    if(/^IF\b.*\bTHEN\s*$/.test(t)){op='IF';cl='ENDIF'}else if(/^CASE\b/.test(t)){op='CASE';cl='ENDCASE'}else if(/^FOR\b/.test(t)){op='FOR';cl='NEXT'}else if(/^WHILE\b/.test(t)){op='WHILE';cl='ENDWHILE'}else if(/^REPEAT\s*$/.test(t)){op='REPEAT';cl='UNTIL'}else if(/^PROCEDURE\b/.test(t)){op='PROCEDURE';cl='ENDPROCEDURE'}else if(/^FUNCTION\b/.test(t)){op='FUNCTION';cl='ENDFUNCTION'}
+    if(op)rows.push({i,op,cl});}return rows;}
+  // Replace fold finder with a nesting-aware block matcher.
+  CodeMirror.registerHelper('fold','cambridge-2210',function(cm,start){const t=cm.getLine(start.line).trim().toUpperCase();const opening=/^(IF\b.*\bTHEN\s*$|CASE\b|FOR\b|WHILE\b|REPEAT\s*$|PROCEDURE\b|FUNCTION\b)/.exec(t);if(!opening)return null;
+    let kind=t.startsWith('IF')?'IF':t.startsWith('CASE')?'CASE':t.startsWith('FOR')?'FOR':t.startsWith('WHILE')?'WHILE':t.startsWith('REPEAT')?'REPEAT':t.startsWith('PROCEDURE')?'PROCEDURE':'FUNCTION';
+    const closeMap={IF:'ENDIF',CASE:'ENDCASE',FOR:'NEXT',WHILE:'ENDWHILE',REPEAT:'UNTIL',PROCEDURE:'ENDPROCEDURE',FUNCTION:'ENDFUNCTION'};const stack=[kind];
+    const openerRx=/^(IF\b.*\bTHEN\s*$|CASE\b|FOR\b|WHILE\b|REPEAT\s*$|PROCEDURE\b|FUNCTION\b)/;const closerRx=/^(ENDIF|ENDCASE|NEXT\b|ENDWHILE|UNTIL\b|ENDPROCEDURE|ENDFUNCTION)\b/;
+    for(let n=start.line+1;n<cm.lineCount();n++){const x=cm.getLine(n).trim().toUpperCase();if(openerRx.test(x)){const k=x.startsWith('IF')?'IF':x.startsWith('CASE')?'CASE':x.startsWith('FOR')?'FOR':x.startsWith('WHILE')?'WHILE':x.startsWith('REPEAT')?'REPEAT':x.startsWith('PROCEDURE')?'PROCEDURE':'FUNCTION';stack.push(k);continue;}
+      const c=closerRx.exec(x);if(c){const ckey=c[1].startsWith('NEXT')?'FOR':c[1].startsWith('UNTIL')?'REPEAT':c[1].startsWith('END')?c[1].replace(/^END/,''):'?';const normalized=ckey==='PROCEDURE'?'PROCEDURE':ckey==='FUNCTION'?'FUNCTION':ckey==='WHILE'?'WHILE':ckey==='IF'?'IF':ckey==='CASE'?'CASE':ckey==='FOR'?'FOR':ckey==='REPEAT'?'REPEAT':ckey;
+        if(normalized===stack[stack.length-1]){stack.pop();if(!stack.length)return {from:CodeMirror.Pos(start.line,cm.getLine(start.line).length),to:CodeMirror.Pos(n,cm.getLine(n).length)};}}
+    }return null;});
+  function formatCode(){const src=e.getValue(),lines=src.split(/\r?\n/),out=[];let indent=0;const opener=/^(IF\b.*\bTHEN|CASE\b|FOR\b|WHILE\b|REPEAT\b|PROCEDURE\b|FUNCTION\b)/i;const closers=/^(ENDIF|ENDCASE|NEXT\b|ENDWHILE|UNTIL\b|ENDPROCEDURE|ENDFUNCTION|ELSE\b|OTHERWISE\b)/i;for(let raw of lines){let s=raw.trim();if(!s){out.push('');continue;}if(closers.test(s))indent=Math.max(0,indent-1);s=s.replace(/\s*(<-|<=|>=|<>|=|\+|-|\*|\/|\bMOD\b|\bDIV\b)\s*/gi,' $1 ').replace(/\s+,\s*/g,', ').replace(/\s*:\s*/g,' : ').replace(/\s+/g,' ');out.push('    '.repeat(indent)+s);if(opener.test(raw.trim()))indent++;if(/^ELSE\b|^OTHERWISE\b/i.test(raw.trim()))indent++;if(/^ENDIF\b/i.test(raw.trim())){} }
+    e.setValue(out.join('\n'));e.focus();}
+  function unfoldAll(){for(let i=0;i<e.lineCount();i++)e.foldCode(CodeMirror.Pos(i,0),null,'unfold');}
+  function foldAll(){for(let i=0;i<e.lineCount();i++)e.foldCode(CodeMirror.Pos(i,0),null,'fold');}
+  function find(){const q=prompt('Find text:');if(!q)return;const text=e.getValue(),at=text.indexOf(q);if(at<0){alert('Not found');return;}const a=e.posFromIndex(at),b=e.posFromIndex(at+q.length);e.setSelection(a,b);e.scrollIntoView(a,100);e.focus();}
+  function replace(){const q=prompt('Find:');if(!q)return;const r=prompt('Replace with:');if(r===null)return;const v=e.getValue();e.setValue(v.split(q).join(r));e.focus();}
+  function goLine(){const n=parseInt(prompt('Go to line (1-'+e.lineCount()+'):'));if(!n||n<1||n>e.lineCount())return;e.setCursor(n-1,0);e.scrollIntoView({line:n-1,ch:0},100);e.focus();}
+  function minimap(){let map=e.getWrapperElement().querySelector('.ide-mini-map');if(!map){map=document.createElement('div');map.className='ide-mini-map';e.getWrapperElement().appendChild(map);map.addEventListener('click',ev=>{const rect=map.getBoundingClientRect(),fraction=(ev.clientY-rect.top)/rect.height;e.scrollTo(null,fraction*e.getScrollInfo().height);});}map.textContent=e.getValue().split('\n').map(x=>x.slice(0,80)).join('\n');e.getWrapperElement().classList.toggle('ide-minimap-on');}
+  function learning(){const code=e.getValue(),lines=code.split('\n');const summary=[];summary.push('Code overview: '+lines.length+' lines.');if(/\bINPUT\b/i.test(code))summary.push('• Reads data from the user.');if(/\bOUTPUT\b/i.test(code))summary.push('• Displays data or messages.');if(/\bFOR\b/i.test(code))summary.push('• Contains a FOR loop; inspect the start, end and step values.');if(/\bWHILE\b/i.test(code))summary.push('• Contains a WHILE loop; check its condition before each iteration.');if(/\bREPEAT\b/i.test(code))summary.push('• Contains a REPEAT loop; its condition is checked after the loop body.');if(/\bIF\b/i.test(code))summary.push('• Uses selection (IF).');if(/\bCASE\b/i.test(code))summary.push('• Uses CASE selection.');if(/\bARRAY\b/i.test(code))summary.push('• Declares or uses an array.');if(/\bPROCEDURE\b/i.test(code))summary.push('• Defines a procedure.');if(/\bFUNCTION\b/i.test(code))summary.push('• Defines a function.');showModal('Learning Mode',summary.join('\n')+'\n\nThis overview is a code-pattern guide, not an AI-generated correctness judgement.');}
+  function arrayVisualizer(){const code=e.getValue(),decl=[...code.matchAll(/DECLARE\s+(\w+)\s*\[\s*(\d+)\s*\]\s*:\s*(\w+)/gi)];const found=decl.map(m=>({name:m[1],n:+m[2],type:m[3]}));if(!found.length){showModal('Array Visualizer','No simple fixed-size array declaration was detected.\n\nSupported visualizer declaration pattern: DECLARE Name[5] : INTEGER');return;}let html='<p>Detected arrays (visual preview; no live interpreter binding):</p>';for(const a of found){html+='<h4>'+a.name+' ['+a.n+'] : '+a.type+'</h4><div class="ide-array-grid">';for(let i=0;i<a.n;i++)html+='<div class="ide-array-cell"><small>Index '+i+'</small>—</div>';html+='</div>';}showModal('Array Visualizer',html,true);}
+  function showModal(title,body,isHTML){const modal=document.createElement('div');modal.className='ide-modal';modal.innerHTML='<div class="ide-modal-card"><h3>'+title+'</h3><div class="ide-modal-body"></div><button class="close">Close</button></div>';const content=modal.querySelector('.ide-modal-body');if(isHTML)content.innerHTML=body;else{const pre=document.createElement('pre');pre.textContent=body;content.appendChild(pre);}modal.querySelector('.close').onclick=()=>modal.remove();modal.addEventListener('click',ev=>{if(ev.target===modal)modal.remove();});document.body.appendChild(modal);}
+  extra.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;switch(b.dataset.cmd){case'format':formatCode();break;case'find':find();break;case'replace':replace();break;case'goto':goLine();break;case'foldall':foldAll();break;case'unfoldall':unfoldAll();break;case'theme':document.body.classList.toggle('ide-light');break;case'minimap':minimap();break;case'breakpoints':breakpoints.clear();for(let i=0;i<e.lineCount();i++){e.setGutterMarker(i,'ide-break-gutter',null);e.removeLineClass(i,'background','ide-break-line');}break;case'learn':learning();break;case'arrays':arrayVisualizer();break;}});
+  e.on('change',()=>{const map=e.getWrapperElement().querySelector('.ide-mini-map');if(map)map.textContent=e.getValue().split('\n').map(x=>x.slice(0,80)).join('\n');});
+  document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='f'){ev.preventDefault();find();}if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='h'){ev.preventDefault();replace();}if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='g'){ev.preventDefault();goLine();}});
+})();
+</script>
+
 </body>
 </html>
