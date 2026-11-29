@@ -1,0 +1,5598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0d11">
+  <title>Showmik Sir — Cambridge 9618 Pseudocode IDE</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #090c10;
+      --panel: #141920;
+      --panel-2: #1a2028;
+      --editor: #0d1117;
+      --terminal: #070a0e;
+      --border: #28313b;
+      --border-soft: #20262e;
+      --text: #f2f5f8;
+      --muted: #8c97a5;
+      --accent: #27ae60;
+      --accent-2: #3498db;
+      --yellow: #f4c44e;
+      --purple: #be8cff;
+      --orange: #ff9f66;
+      --red: #e86b5e;
+      --cyan: #52d6c7;
+      --tab: #10141a;
+      --tab-active: #1d242d;
+      --danger: #a83d34;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body { min-height: 100vh; overflow-x: hidden; }
+
+    button, input, select { font: inherit; }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      min-height: 61px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 16px;
+      background: #0a0d11;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font: 800 14px/1 Consolas, monospace;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .save-state {
+      color: #6fd496;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .new-tab-top {
+      min-height: 35px;
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #1a2028;
+      color: #dfe5ea;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .new-tab-top:hover {
+      background: #262d36;
+    }
+
+    /* Tabs */
+    .tab-strip {
+      min-height: 44px;
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+      padding: 6px 8px 0;
+      background: #0f1319;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .tab {
+      min-width: 148px;
+      max-width: 235px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 7px 0 12px;
+      border: 1px solid var(--border-soft);
+      border-bottom: 0;
+      border-radius: 9px 9px 0 0;
+      background: var(--tab);
+      color: #9ba6b2;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .tab.active {
+      position: relative;
+      background: var(--tab-active);
+      border-color: var(--border);
+      color: #f1f5f8;
+    }
+
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .tab-icon {
+      color: #8aaeff;
+      font: 700 10px/1 Consolas, monospace;
+    }
+
+    .tab.file-tab .tab-icon {
+      color: #79d6a0;
+    }
+
+    .tab.file-tab .tab-name {
+      color: #d5e1da;
+    }
+
+    #runBtn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .tab-name {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    .tab-dirty {
+      display: none;
+      color: var(--yellow);
+      font-size: 10px;
+    }
+
+    .tab.dirty .tab-dirty { display: inline; }
+
+    .tab-close {
+      width: 23px;
+      height: 23px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 5px;
+      padding: 0;
+      background: transparent;
+      color: #76808c;
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    .tab-close:hover {
+      background: #343b45;
+      color: white;
+    }
+
+    .tab-plus {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      margin-left: 3px;
+      border: 0;
+      border-radius: 8px 8px 0 0;
+      background: transparent;
+      color: #9ca6b2;
+      font-size: 21px;
+      cursor: pointer;
+    }
+
+    .tab-plus:hover {
+      background: #191f26;
+      color: white;
+    }
+
+    /* Workspace */
+    .main {
+      flex: 1;
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(320px, .82fr);
+      gap: 12px;
+    }
+
+    .panel {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      box-shadow: 0 12px 35px rgba(0,0,0,.25);
+    }
+
+    .editor-panel, .console-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 630px;
+    }
+
+    .panel-header {
+      min-height: 49px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .panel-label {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .mode-badge {
+      padding: 4px 7px;
+      border: 1px solid #2e4557;
+      border-radius: 999px;
+      color: #7fc1ef;
+      background: #101a22;
+      font: 700 9px/1 Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    .editor-wrap, .console-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #pseudocode {
+      display: none;
+    }
+
+    /* CodeMirror */
+    .CodeMirror {
+      flex: 1;
+      min-height: 475px;
+      width: 100%;
+      height: auto;
+      border: 1px solid #303944;
+      border-radius: 10px;
+      background: var(--editor);
+      color: #e9edf1;
+      font: 15px/1.65 "Courier New", Consolas, monospace;
+      overflow: hidden;
+    }
+
+    .CodeMirror-foldgutter { width: 18px; }
+    .CodeMirror-foldgutter-open, .CodeMirror-foldgutter-folded { color: #79c99a; cursor: pointer; }
+    .CodeMirror-foldgutter-open:after { content: "▾"; }
+    .CodeMirror-foldgutter-folded:after { content: "▸"; }
+    .CodeMirror-foldgutter-open, .CodeMirror-foldgutter-folded { font-size: 13px; }
+    .CodeMirror-foldmarker { color: #9ca3af; background: #263341; border-radius: 4px; padding: 0 5px; }
+
+    .CodeMirror-focused {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(39,174,96,.12);
+    }
+
+    .CodeMirror-gutters {
+      background: #0a0e13;
+      border-right: 1px solid #2a323b;
+    }
+
+    .CodeMirror-linenumber {
+      color: #626d79;
+      padding: 0 10px 0 8px;
+    }
+
+    .CodeMirror-activeline-background {
+      background: rgba(62, 111, 86, .08);
+    }
+
+    .CodeMirror-cursor {
+      border-left: 2px solid #74e6a1;
+    }
+
+    .CodeMirror-selected {
+      background: rgba(66,126,184,.30) !important;
+    }
+
+    .indent-guide-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .indent-guide {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      opacity: .55;
+    }
+
+    .indent-guide.level-1 { background: rgba(39,174,96,.65); }
+    .indent-guide.level-2 { background: rgba(52,152,219,.60); }
+    .indent-guide.level-3 { background: rgba(241,196,15,.58); }
+    .indent-guide.level-4 { background: rgba(155,89,182,.58); }
+    .indent-guide.level-5 { background: rgba(26,188,156,.58); }
+    .indent-guide.level-6 { background: rgba(230,126,34,.58); }
+    .indent-guide.level-7 { background: rgba(39,174,96,.48); }
+    .indent-guide.level-8 { background: rgba(52,152,219,.48); }
+
+    /* Pseudocode highlighting */
+    .cm-s-2210 span.cm-keyword { color: var(--yellow); font-weight: 700; }
+    .cm-s-2210 span.cm-type { color: #65b8ff; font-weight: 700; }
+    .cm-s-2210 span.cm-builtin { color: var(--cyan); }
+    .cm-s-2210 span.cm-variable { color: #e7ebef; }
+    .cm-s-2210 span.cm-variable-2 { color: #8fd8ff; }
+    .cm-s-2210 span.cm-number { color: #72b8ff; }
+    .cm-s-2210 span.cm-string { color: #73dda0; }
+    .cm-s-2210 span.cm-comment { color: #77818d; font-style: italic; }
+    .cm-s-2210 span.cm-operator { color: var(--red); font-weight: 700; }
+    .cm-s-2210 span.cm-atom { color: var(--purple); font-weight: 700; }
+    .cm-s-2210 span.cm-meta { color: #cf9dff; }
+    .cm-s-2210 span.cm-def { color: #71df99; font-weight: 700; }
+
+    /* Hint dropdown */
+    .CodeMirror-hints {
+      min-width: 220px;
+      max-height: 270px;
+      padding: 4px 0;
+      background: #171c22;
+      color: white;
+      border: 1px solid #3b4651;
+      border-radius: 8px;
+      box-shadow: 0 14px 32px rgba(0,0,0,.55);
+      font: 14px/1.5 "Courier New", Consolas, monospace;
+    }
+
+    .CodeMirror-hint {
+      padding: 7px 12px;
+      color: #e4e9ee;
+    }
+
+    li.CodeMirror-hint-active {
+      background: var(--accent);
+      color: white;
+    }
+
+
+
+    /* Browser file workspace */
+    .file-actions-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .file-view-btn {
+      min-height: 29px;
+      padding: 6px 9px;
+      border: 1px solid #34404b;
+      border-radius: 7px;
+      background: #20262e;
+      color: #b9c3cd;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .file-view-btn:hover {
+      background: #2c343e;
+      color: #fff;
+    }
+
+    .file-view-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #filesWrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      border: 1px solid #2b333e;
+      border-radius: 10px;
+      background: #090c10;
+      display: none;
+      flex-direction: column;
+    }
+
+    .files-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 8px;
+      border-bottom: 1px solid #252d36;
+      background: #10151b;
+    }
+
+    .files-toolbar .flow-tool-btn {
+      min-height: 30px;
+      padding: 6px 9px;
+      font-size: 9px;
+    }
+
+    .files-note {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 8px;
+    }
+
+    #fileList {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 9px;
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      margin-bottom: 6px;
+      border: 1px solid #2b343e;
+      border-radius: 8px;
+      background: #12171d;
+    }
+
+    .file-row:hover {
+      border-color: #3b4652;
+      background: #171d24;
+    }
+
+    .file-icon {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 30px;
+      border: 1px solid #34404c;
+      border-radius: 6px;
+      color: #79d6a0;
+      background: #0e1319;
+      font: 700 8px Consolas, monospace;
+    }
+
+    .file-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .file-name {
+      color: #e6ebef;
+      font-size: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-size {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 8px;
+    }
+
+    .file-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .file-row-btn {
+      min-width: 30px;
+      min-height: 29px;
+      padding: 5px 7px;
+      border: 1px solid #35404b;
+      border-radius: 6px;
+      background: #20262e;
+      color: #d9e0e6;
+      font-size: 8px;
+      cursor: pointer;
+    }
+
+    .file-row-btn:hover {
+      background: #303944;
+      color: #fff;
+    }
+
+    .files-empty {
+      min-height: 260px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 10px;
+      padding: 30px;
+    }
+
+    .files-empty strong {
+      display: block;
+      margin-bottom: 5px;
+      color: #e1e7eb;
+      font-size: 13px;
+    }
+
+    /* Output / Flowchart viewer */
+    .viewer-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .viewer-btn {
+      min-height: 28px;
+      padding: 5px 9px;
+      border: 1px solid #34404b;
+      border-radius: 7px;
+      background: #20262e;
+      color: #aeb8c3;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .viewer-btn:hover {
+      background: #2b333d;
+      color: white;
+    }
+
+    .viewer-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .flowchart-toolbar {
+      position: sticky;
+      pointer-events: auto;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      padding: 8px;
+      background: rgba(10,13,17,.94);
+      border-bottom: 1px solid #252d36;
+      backdrop-filter: blur(8px);
+    }
+
+    .flow-tool-btn {
+      min-height: 30px;
+      padding: 6px 9px;
+      border: 1px solid #34404b;
+      border-radius: 7px;
+      background: #20262e;
+      color: #dce3e9;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .flow-tool-btn:hover {
+      background: #303842;
+    }
+
+    .flow-tool-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .flow-tool-btn.primary:hover {
+      background: #1f8e4d;
+    }
+
+    #flowchartWrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: auto;
+      border: 1px solid #2b333e;
+      border-radius: 10px;
+      background:
+        radial-gradient(circle at 1px 1px, rgba(255,255,255,.05) 1px, transparent 0) 0 0 / 18px 18px,
+        #090c10;
+    }
+
+    #flowchart {
+      min-width: 760px;
+      min-height: 100%;
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    #flowchart svg {
+      max-width: none;
+      height: auto;
+    }
+
+    .flowchart-empty {
+      width: 100%;
+      min-height: 320px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .flowchart-empty strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #d9e0e6;
+      font-size: 14px;
+    }
+
+
+    /* Runtime trace table */
+    #traceTableWrap {
+      display: none;
+      min-height: 0;
+      height: 100%;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #2b333e;
+      border-radius: 10px;
+      background: #090c10;
+    }
+
+    .trace-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-bottom: 1px solid #2b333e;
+      background: #11171d;
+    }
+
+    .trace-summary {
+      flex: 1;
+      min-width: 150px;
+      color: #a5b1bd;
+      font-size: 10px;
+    }
+
+    .trace-table-scroll {
+      flex: 1;
+      min-height: 240px;
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+
+    #traceTable {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      color: #e4eaf0;
+      font: 11px/1.45 Consolas, "Courier New", monospace;
+    }
+
+    #traceTable th,
+    #traceTable td {
+      min-width: 74px;
+      max-width: 260px;
+      padding: 7px 9px;
+      border-right: 1px solid #28313a;
+      border-bottom: 1px solid #28313a;
+      text-align: left;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      vertical-align: top;
+    }
+
+    #traceTable thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #202832;
+      color: #8fd5ff;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    #traceTable tbody tr:nth-child(even) td {
+      background: #10161c;
+    }
+
+    #traceTable tbody tr:hover td {
+      background: #17242a;
+    }
+
+    #traceTable .trace-step-cell {
+      min-width: 48px;
+      color: #91a4b5;
+      text-align: right;
+    }
+
+    #traceTable .trace-line-cell {
+      min-width: 44px;
+      color: #f1c76d;
+      text-align: center;
+    }
+
+    #traceTable .trace-statement-cell {
+      min-width: 190px;
+      max-width: 330px;
+      color: #d8e0e7;
+      white-space: pre-wrap;
+    }
+
+    .trace-empty {
+      display: grid;
+      place-items: center;
+      min-height: 250px;
+      padding: 28px;
+      color: #95a3b1;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .trace-empty strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #e0e7ed;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      .trace-toolbar .flow-tool-btn {
+        min-height: 32px;
+        padding: 6px 8px;
+      }
+
+      #traceTable th,
+      #traceTable td {
+        min-width: 64px;
+        padding: 7px;
+        font-size: 10px;
+      }
+
+      #traceTable .trace-statement-cell {
+        min-width: 145px;
+      }
+    }
+
+    /* Toolbars */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .tool-btn {
+      min-height: 39px;
+      padding: 9px 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tool-btn:hover { background: #1f8e4d; }
+
+    .tool-btn.secondary {
+      background: #252c35;
+      border-color: #333d48;
+      color: #dde3e8;
+    }
+
+    .tool-btn.secondary:hover { background: #303843; }
+
+    .tool-btn.danger {
+      background: var(--danger);
+      border-color: #b34a40;
+    }
+
+    .tool-btn.danger:hover { background: #bc4b41; }
+
+    .shortcut {
+      margin-left: auto;
+      align-self: center;
+      color: var(--muted);
+      font-size: 9px;
+    }
+
+    /* Console */
+    #output {
+      flex: 1;
+      min-height: 475px;
+      width: 100%;
+      margin: 0;
+      padding: 15px;
+      overflow: auto;
+      border: 1px solid #2b333e;
+      border-radius: 10px;
+      background: var(--terminal);
+      color: #e8edf2;
+      font: 14px/1.65 Consolas, "Courier New", monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .console-input {
+      width: 100%;
+      margin: 5px 0 0;
+      padding: 8px 10px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      outline: none;
+      background: #141920;
+      color: white;
+      font: 14px Consolas, "Courier New", monospace;
+    }
+
+    .console-input:focus {
+      box-shadow: 0 0 0 2px rgba(39,174,96,.12);
+    }
+
+    .console-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .output-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .output-toggle input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toggle-track {
+      width: 34px;
+      height: 18px;
+      padding: 2px;
+      border-radius: 999px;
+      background: #38414c;
+    }
+
+    .toggle-thumb {
+      display: block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      transform: translateX(0);
+      transition: transform .18s ease;
+    }
+
+    .output-toggle input:checked + .toggle-track { background: var(--accent); }
+    .output-toggle input:checked + .toggle-track .toggle-thumb {
+      transform: translateX(16px);
+    }
+
+    .footer-note {
+      padding: 0 12px 10px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 9px;
+    }
+
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+      .editor-panel, .console-panel { min-height: 530px; }
+      .CodeMirror, #output { min-height: 355px; }
+    }
+
+    @media (max-width: 600px) {
+      .header {
+        min-height: 56px;
+        padding: 8px 10px;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+
+      .brand-title { font-size: 14px; }
+      .brand-subtitle, .save-state { display: none; }
+
+      .new-tab-top {
+        min-height: 33px;
+        padding: 6px 8px;
+      }
+
+      .main {
+        padding: 7px;
+        gap: 8px;
+      }
+
+      .panel { border-radius: 10px; }
+
+      .editor-panel, .console-panel { min-height: 0; }
+      .editor-wrap, .console-wrap { padding: 8px; }
+
+      .CodeMirror, #output {
+        min-height: 295px;
+        font-size: 13px;
+      }
+      #flowchart {
+        min-width: 680px;
+        padding: 12px;
+      }
+
+      #flowchartWrap {
+        min-height: 295px;
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .tool-btn { width: 100%; }
+      .shortcut {
+        grid-column: 1 / -1;
+        margin-left: 0;
+        text-align: center;
+      }
+
+      .toggle-label { display: none; }
+
+      .tab {
+        min-width: 120px;
+        max-width: 175px;
+      }
+
+      .mode-badge { display: none; }
+    }
+
+    @media (max-width: 360px) {
+      .toolbar { grid-template-columns: 1fr; }
+    }
+  
+    /* IDE workspace improvements: fixed viewport, independent editor scrolling */
+    html, body { height: 100%; overflow: hidden; }
+    body { min-height: 100vh; display:flex; flex-direction:column; }
+    .main { flex:1; min-height:0; height:calc(100vh - 130px); max-height:calc(100vh - 130px); }
+    .editor-panel,.console-panel { min-height:0; height:100%; }
+    .editor-wrap,.console-wrap { min-height:0; overflow:hidden; }
+    .CodeMirror { min-height:0; height:100%; flex:1; overflow:hidden; }
+    .CodeMirror-scroll { overflow:auto !important; }
+    #output { min-height:0; height:100%; max-height:100%; overflow:auto; }
+    .compiler-problems { flex:1; min-height:0; overflow:auto; margin:0; padding:15px; white-space:pre-wrap;
+      border:1px solid #2b333e; border-radius:10px; background:#17121a; color:#fca5a5;
+      font:14px/1.65 Consolas, monospace; }
+    @media(max-width:900px) { html,body {height:auto;overflow:auto;} .main {height:auto;max-height:none;}
+      .editor-panel,.console-panel {height:auto;min-height:520px;} .CodeMirror {min-height:355px;height:355px;} }
+
+
+    /* Always-available dock restore control */
+    #restoreOutputDockBtn { position:fixed; right:18px; bottom:18px; z-index:9999; display:none; padding:11px 16px; border-radius:10px; border:1px solid var(--accent); background:var(--accent); color:#fff; font-weight:700; cursor:pointer; box-shadow:0 5px 18px rgba(0,0,0,.35); }
+    #restoreOutputDockBtn:hover { filter:brightness(1.12); }
+
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">2210</div>
+      <div>
+        <h1 class="brand-title">Showmik Sir — Cambridge 9618 Pseudocode IDE</h1>
+        <p class="brand-subtitle">Cambridge O Level Computer Science • 2026–2028 pseudocode style</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <span id="saveState" class="save-state">Saved in browser</span>
+      <button id="newTabTop" class="new-tab-top" type="button">＋ New Tab</button>
+    </div>
+  </header>
+
+  <nav id="tabStrip" class="tab-strip" aria-label="Pseudocode files">
+    <button id="tabPlus" class="tab-plus" type="button" title="New tab">＋</button>
+  </nav>
+
+  <main id="mainWorkspace" class="main">
+    <section class="panel editor-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Pseudocode Editor</h2>
+          <div id="editorFileName" class="panel-label">main.pseudo</div>
+        </div>
+        <span class="mode-badge">CAMBRIDGE 2210</span>
+      </div>
+
+      <div class="editor-wrap">
+        <textarea id="pseudocode" spellcheck="false"></textarea>
+
+        <div class="toolbar">
+          <button id="runBtn" class="tool-btn" type="button">▶ Compile &amp; Run</button>
+          <button id="filesBtn" class="tool-btn secondary" type="button">Files</button>
+          <button id="flowchartBtn" class="tool-btn secondary" type="button">◇ Flowchart</button>
+          <button id="traceTableBtn" class="tool-btn secondary" type="button">▦ Trace Table</button>
+          <button id="checkBtn" class="tool-btn secondary" type="button">✓ Check Syntax</button>
+          <button id="clearOutputBtn" class="tool-btn secondary" type="button">Clear Output</button>
+          <button id="clearCodeBtn" class="tool-btn secondary" type="button">Clear Code</button>
+          <button id="copyBtn" class="tool-btn secondary" type="button">Copy Code</button>
+          <button id="downloadBtn" class="tool-btn secondary" type="button">Download</button>
+          <button id="renameBtn" class="tool-btn secondary" type="button">Rename Tab</button>
+          <button id="resetBtn" class="tool-btn danger" type="button">Reset Code</button>
+          <span class="shortcut">Ctrl + Enter / ⌘ + Enter = Compile &amp; Run • Ctrl + Space = Autocomplete</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="consolePanel" class="panel console-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="viewerTitle">Compiler Output</h2>
+          <div class="panel-label" id="viewerSubtitle">Output, INPUT prompts, and syntax errors</div>
+        </div>
+
+        <div class="viewer-controls">
+          <button id="outputViewBtn" class="viewer-btn active" type="button">Run</button>
+          <button id="problemsViewBtn" class="viewer-btn" type="button">Problems</button>
+          <button id="flowchartViewBtn" class="viewer-btn" type="button">Flowchart</button>
+          <button id="traceTableViewBtn" class="viewer-btn" type="button">Trace Table</button>
+          <button id="filesViewBtn" class="viewer-btn" type="button">Files</button>
+
+          <label class="output-toggle" title="Show or hide compiler panel">
+            <input id="outputVisibility" type="checkbox" checked>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="toggle-label">Visible</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="console-wrap">
+        <pre id="output"></pre>
+        <pre id="compilerProblems" class="compiler-problems" hidden>No diagnostics yet. Click Check Syntax.</pre>
+
+        <div id="flowchartWrap" hidden>
+          <div class="flowchart-toolbar">
+            <button id="downloadFlowchartSvgBtn" class="flow-tool-btn" type="button">Download SVG</button>
+            <button id="downloadFlowchartPdfBtn" class="flow-tool-btn primary" type="button">Download PDF</button>
+          </div>
+          <div id="flowchart"></div>
+        </div>
+
+        <div id="filesWrap">
+          <div class="files-toolbar">
+            <button id="createTxtBtn" class="flow-tool-btn primary" type="button">＋ Create TXT</button>
+            <button id="importTxtBtn" class="flow-tool-btn" type="button">↑ Import TXT</button>
+            <input id="importTxtInput" type="file" accept=".txt,text/plain" hidden>
+            <button id="refreshFilesBtn" class="flow-tool-btn" type="button">↻ Refresh</button>
+            <span class="files-note">Pseudocode files are saved in this browser</span>
+          </div>
+          <div id="fileList"></div>
+        </div>
+        <div id="traceTableWrap">
+          <div class="trace-toolbar">
+            <span id="traceSummary" class="trace-summary">Run the pseudocode to generate a variable-by-variable trace.</span>
+            <button id="downloadTraceCsvBtn" class="flow-tool-btn" type="button">Download CSV</button>
+            <button id="clearTraceBtn" class="flow-tool-btn" type="button">Clear Trace</button>
+          </div>
+          <div id="traceTableScroll" class="trace-table-scroll">
+            <div id="traceTableEmpty" class="trace-empty">
+              <div><strong>No trace table yet</strong><br>Run your pseudocode, then open Trace Table to inspect every variable at each executed step.</div>
+            </div>
+            <table id="traceTable" hidden>
+              <thead id="traceTableHead"></thead>
+              <tbody id="traceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        Local browser workspace • No tasks or question bank included
+      </div>
+    </section>
+  </main>
+  <button id="restoreOutputDockBtn" type="button" title="Restore Output panel (Ctrl+Shift+Y)">▣ Show Output</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     Cambridge 9618 pseudocode language definition
+     ========================================================= */
+
+  const KEYWORDS = [
+    "TYPE","ENDTYPE","SET","DEFINE","DECLARE","CONSTANT","INPUT","OUTPUT","IF","THEN","ELSE","ENDIF",
+    "CASE","OF","OTHERWISE","ENDCASE","FOR","TO","STEP","NEXT",
+    "REPEAT","UNTIL","WHILE","DO","ENDWHILE","PROCEDURE","ENDPROCEDURE",
+    "FUNCTION","RETURNS","ENDFUNCTION","RETURN","CALL",
+    "OPENFILE","FOR","READ","WRITE","APPEND","READFILE","WRITEFILE","CLOSEFILE"
+  ];
+
+  const TYPES = ["INTEGER","REAL","CHAR","STRING","BOOLEAN","DATE","POINTER"];
+  const BUILTINS = [
+    "LEFT","RIGHT","MID","LENGTH","LCASE","UCASE","TO_UPPER","TO_LOWER","SUBSTRING","NUM_TO_STR","STR_TO_NUM","IS_NUM","ASC","CHR","INT","RAND","ROUND","RANDOM","DIV","MOD","EOF","DAY","MONTH","YEAR","DAYINDEX","SETDATE","TODAY"
+  ];
+  const ATOMS = ["TRUE","FALSE"];
+
+  CodeMirror.defineMode("cambridge-9618", function () {
+    return {
+      startState: function () {
+        return {};
+      },
+      token: function (stream) {
+        if (stream.sol()) {
+          stream.eatSpace();
+        }
+
+        if (stream.match("//")) {
+          stream.skipToEnd();
+          return "comment";
+        }
+
+        if (stream.match(/[‘'“"][^‘'“"]*[’'”"]/)) {
+          return "string";
+        }
+
+        if (stream.match(/-?\d+(?:\.\d+)?/)) {
+          return "number";
+        }
+
+        if (stream.match(/←|<=|>=|<>|=|<|>|\+|-|\*|\/|\^/)) {
+          return "operator";
+        }
+
+        if (stream.match(/<[^>]+>/)) {
+          return "meta";
+        }
+
+        if (stream.match(/[A-Za-z][A-Za-z0-9]*/)) {
+          const word = stream.current();
+          const upper = word.toUpperCase();
+
+          if (TYPES.indexOf(upper) !== -1) return "type";
+          if (KEYWORDS.indexOf(upper) !== -1) return "keyword";
+          if (BUILTINS.indexOf(upper) !== -1) return "builtin";
+          if (ATOMS.indexOf(upper) !== -1) return "atom";
+
+          /* Procedure / function identifier after definition keywords */
+          const before = stream.string.slice(0, stream.start).toUpperCase();
+          if (/\b(PROCEDURE|FUNCTION)\s*$/.test(before)) return "def";
+
+          return "variable";
+        }
+
+        stream.next();
+        return null;
+      }
+    };
+  });
+
+  const COMPLETIONS = [
+    ...KEYWORDS, ...TYPES, ...BUILTINS, ...ATOMS,
+    "AND","OR","NOT",
+    "ENDPROCEDURE","ENDFUNCTION",
+    "TRUE","FALSE"
+  ];
+
+  function pseudocodeHint(cm) {
+    const cur = cm.getCursor();
+    const line = cm.getLine(cur.line);
+    const before = line.slice(0, cur.ch);
+    const match = before.match(/[A-Za-z][A-Za-z0-9]*$/);
+    if (!match) return null;
+
+    const token = match[0];
+    const list = COMPLETIONS
+      .filter(x => x.toLowerCase().startsWith(token.toLowerCase()))
+      .sort((a,b) => a.localeCompare(b));
+
+    if (!list.length) return null;
+
+    return {
+      list,
+      from: CodeMirror.Pos(cur.line, cur.ch - token.length),
+      to: CodeMirror.Pos(cur.line, cur.ch)
+    };
+  }
+
+  /* =========================================================
+     Local workspace / tabs
+     ========================================================= */
+
+  const STORAGE_KEY = "showmik_2210_pseudocode_workspace_v1";
+  const DEFAULT_CODE = [
+    'DECLARE Numbers : ARRAY[1:5] OF INTEGER',
+    'DECLARE i, Total : INTEGER',
+    '',
+    'Total <- 0',
+    '',
+    'FOR i <- 1 TO 5',
+    '    INPUT Numbers[i]',
+    '    OUTPUT Numbers[i]',
+    '    Total <- Total + Numbers[i]',
+    'NEXT i',
+    '',
+    'OUTPUT Total'
+  ].join("\n");
+
+  const textarea = document.getElementById("pseudocode");
+  const output = document.getElementById("output");
+  const tabStrip = document.getElementById("tabStrip");
+  const tabPlus = document.getElementById("tabPlus");
+  const editorFileName = document.getElementById("editorFileName");
+  const saveState = document.getElementById("saveState");
+  const consolePanel = document.getElementById("consolePanel");
+  const outputVisibility = document.getElementById("outputVisibility");
+  const mainWorkspace = document.getElementById("mainWorkspace");
+  const outputViewBtn = document.getElementById("outputViewBtn");
+  const problemsViewBtn = document.getElementById("problemsViewBtn");
+  const compilerProblems = document.getElementById("compilerProblems");
+  const flowchartViewBtn = document.getElementById("flowchartViewBtn");
+  const flowchartWrap = document.getElementById("flowchartWrap");
+  const flowchart = document.getElementById("flowchart");
+  const viewerTitle = document.getElementById("viewerTitle");
+  const viewerSubtitle = document.getElementById("viewerSubtitle");
+  const filesWrap = document.getElementById("filesWrap");
+  const fileList = document.getElementById("fileList");
+  const filesBtn = document.getElementById("filesBtn");
+  const filesViewBtn = document.getElementById("filesViewBtn");
+
+  let tabs = [];
+  let activeTabId = null;
+  let editor = null;
+  let saveTimer = null;
+
+  const FILES_STORAGE_KEY = "showmik_2210_pseudocode_files_v2";
+  const openFiles = Object.create(null);
+  let browserFiles = loadBrowserFiles();
+  let currentRunChangedFiles = null;
+
+  /* Runtime trace state: records every executed statement's variable state. */
+  let traceActive = false;
+  let traceSteps = [];
+  let traceColumns = [];
+  let traceColumnKeys = new Set();
+  let traceDisplayNames = new Map();
+  let traceSource = "";
+  let traceTruncated = false;
+  const TRACE_MAX_STEPS = 5000;
+
+  function id() {
+    return "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function makeWorkspace() {
+    const firstId = id();
+    return {
+      tabs: [{
+        id: firstId,
+        name: "main.pseudo",
+        code: [
+          'DECLARE Name, Name2 : STRING',
+          'OUTPUT "Hello, ", Name'
+        ].join("\n"),
+        dirty: false,
+        kind: "pseudo",
+        fileName: null
+      }],
+      activeTabId: firstId,
+      outputVisible: true
+    };
+  }
+
+  function normalizeWorkspaceTabs(list) {
+    if (!Array.isArray(list)) return [];
+
+    return list.map((tab, i) => ({
+      id: tab.id || id(),
+      name: tab.name || `untitled-${i + 1}.pseudo`,
+      code: typeof tab.code === "string" ? tab.code : "",
+      dirty: Boolean(tab.dirty),
+      kind: tab.kind === "file" ? "file" : "pseudo",
+      fileName: tab.kind === "file" ? (tab.fileName || tab.name) : null
+    }));
+  }
+
+  function loadWorkspace() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return makeWorkspace();
+
+      const data = JSON.parse(raw);
+      data.tabs = normalizeWorkspaceTabs(data.tabs);
+
+      if (!data.tabs.length) return makeWorkspace();
+
+      if (!data.tabs.some(t => t.id === data.activeTabId)) {
+        data.activeTabId = data.tabs[0].id;
+      }
+
+      data.outputVisible = data.outputVisible !== false;
+      return data;
+    } catch {
+      return makeWorkspace();
+    }
+  }
+
+  function saveWorkspace() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        tabs,
+        activeTabId,
+        outputVisible: outputVisibility.checked
+      }));
+      saveState.textContent = "Saved in browser";
+    } catch {
+      saveState.textContent = "Browser storage unavailable";
+    }
+  }
+
+  function scheduleSave() {
+    saveState.textContent = "Saving…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveWorkspace, 300);
+  }
+
+  function activeTab() {
+    return tabs.find(t => t.id === activeTabId) || tabs[0];
+  }
+
+  function fileNameSafe(name) {
+    name = name.trim().replace(/[<>:"/\\\\|?*\x00-\x1F]/g, "_");
+    if (!name) name = "untitled.pseudo";
+    if (!/\.(pseudo|txt)$/i.test(name)) name += ".pseudo";
+    return name.slice(0, 80);
+  }
+
+  function renderTabs() {
+    tabStrip.querySelectorAll(".tab").forEach(x => x.remove());
+
+    tabs.forEach(tab => {
+      const node = document.createElement("div");
+      node.className =
+        "tab" +
+        (tab.id === activeTabId ? " active" : "") +
+        (tab.dirty ? " dirty" : "") +
+        (tab.kind === "file" ? " file-tab" : "");
+
+      const icon = document.createElement("span");
+      icon.className = "tab-icon";
+      icon.textContent = tab.kind === "file" ? "TXT" : "PS";
+
+      const name = document.createElement("span");
+      name.className = "tab-name";
+      name.textContent = tab.name;
+
+      const dirty = document.createElement("span");
+      dirty.className = "tab-dirty";
+      dirty.textContent = "●";
+
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "tab-close";
+      close.title = "Close tab";
+      close.textContent = "×";
+
+      node.append(icon, name, dirty, close);
+
+      node.addEventListener("click", function (e) {
+        if (e.target === close) {
+          closeTab(tab.id);
+        } else {
+          switchTab(tab.id);
+        }
+      });
+
+      tabStrip.insertBefore(node, tabPlus);
+    });
+
+    const current = tabStrip.querySelector(".tab.active");
+    if (current) {
+      current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "nearest"
+      });
+    }
+  }
+
+  function applyTabToEditor(tab) {
+    if (!tab) return;
+
+    const isFile = tab.kind === "file";
+
+    editor.setOption("mode", isFile ? "text/plain" : "cambridge-9618");
+    editorFileName.textContent = tab.name;
+
+    const title = document.querySelector(".editor-panel .panel-title");
+    if (title) {
+      title.textContent = isFile ? "Text File Editor" : "Pseudocode Editor";
+    }
+
+    editor.setValue(tab.code || "");
+    editor.clearHistory();
+    editor.refresh();
+    updateIndentGuides();
+
+    const runBtn = document.getElementById("runBtn");
+    if (runBtn) {
+      runBtn.disabled = isFile;
+      runBtn.title = isFile
+        ? "Text files are not executable"
+        : "Compile and run pseudocode";
+    }
+  }
+
+  function switchTab(tabId) {
+    const found = tabs.find(t => t.id === tabId);
+    if (!found) return;
+
+    activeTabId = tabId;
+    applyTabToEditor(found);
+    output.textContent = "";
+    showOutputView();
+    renderTabs();
+    saveWorkspace();
+    editor.focus();
+  }
+
+  function newTab() {
+    const pseudoCount = tabs.filter(t => t.kind !== "file").length;
+    const next = {
+      id: id(),
+      name: `untitled-${pseudoCount + 1}.pseudo`,
+      code: [
+        "// Start writing Cambridge 2210 pseudocode here",
+        "// Example: DECLARE A, B, C : INTEGER",
+        ""
+      ].join("\n"),
+      dirty: false,
+      kind: "pseudo",
+      fileName: null
+    };
+
+    tabs.push(next);
+    activeTabId = next.id;
+    applyTabToEditor(next);
+    output.textContent = "";
+    showOutputView();
+    renderTabs();
+    saveWorkspace();
+    editor.focus();
+  }
+
+  function closeTab(tabId) {
+    const index = tabs.findIndex(t => t.id === tabId);
+    if (index === -1) return;
+
+    const tab = tabs[index];
+
+    if (tab.dirty) {
+      if (!window.confirm(`"${tab.name}" has unsaved changes. Close it?`)) {
+        return;
+      }
+    }
+
+    tabs.splice(index, 1);
+
+    if (!tabs.length) {
+      const fallback = {
+        id: id(),
+        name: "main.pseudo",
+        code: DEFAULT_CODE,
+        dirty: false,
+        kind: "pseudo",
+        fileName: null
+      };
+      tabs.push(fallback);
+      activeTabId = fallback.id;
+    } else if (!tabs.some(t => t.id === activeTabId)) {
+      activeTabId = tabs[Math.max(0, Math.min(index, tabs.length - 1))].id;
+    }
+
+    const active = activeTab();
+    applyTabToEditor(active);
+    output.textContent = "";
+    showOutputView();
+    renderTabs();
+    saveWorkspace();
+    editor.focus();
+  }
+
+  function renameTab() {
+    const tab = activeTab();
+    if (!tab) return;
+
+    const proposed = window.prompt("Enter file name:", tab.name);
+    if (proposed === null) return;
+
+    if (tab.kind === "file") {
+      const newName = safeFileName(proposed);
+
+      if (
+        newName !== tab.fileName &&
+        Object.prototype.hasOwnProperty.call(browserFiles, newName)
+      ) {
+        window.alert("A file with that name already exists.");
+        return;
+      }
+
+      browserFiles[newName] = browserFiles[tab.fileName] || "";
+      delete browserFiles[tab.fileName];
+
+      tab.fileName = newName;
+      tab.name = newName;
+      saveBrowserFiles();
+    } else {
+      tab.name = String(proposed).trim() || tab.name;
+    }
+
+    editorFileName.textContent = tab.name;
+    renderTabs();
+    saveWorkspace();
+  }
+
+  function applyOutputVisibility() {
+    const visible = outputVisibility.checked;
+    consolePanel.style.display = visible ? "" : "none";
+    const restoreDockBtn = document.getElementById("restoreOutputDockBtn");
+    if (restoreDockBtn) restoreDockBtn.style.display = visible ? "none" : "inline-flex";
+    if (visible) { mainWorkspace.style.gridTemplateColumns = ""; }
+    mainWorkspace.style.gridTemplateColumns = visible
+      ? ""
+      : "minmax(0, 1fr)";
+    saveWorkspace();
+  }
+
+  /* =========================================================
+     Indentation guides
+     ========================================================= */
+
+  let indentGuideLayer = null;
+  let guideTimer = null;
+
+  function getIndentLevel(text) {
+    let spaces = 0;
+    for (const c of text) {
+      if (c === " ") spaces++;
+      else if (c === "\\t") spaces += 4;
+      else break;
+    }
+    return Math.floor(spaces / 4);
+  }
+
+  function createIndentGuideLayer() {
+    const wrapper = editor.getWrapperElement();
+    wrapper.style.position = "relative";
+
+    indentGuideLayer = document.createElement("div");
+    indentGuideLayer.className = "indent-guide-layer";
+    indentGuideLayer.setAttribute("aria-hidden", "true");
+    wrapper.appendChild(indentGuideLayer);
+
+    const ro = new ResizeObserver(function () {
+      clearTimeout(guideTimer);
+      guideTimer = setTimeout(updateIndentGuides, 30);
+    });
+    ro.observe(wrapper);
+  }
+
+  function updateIndentGuides() {
+    if (!editor || !indentGuideLayer) return;
+
+    indentGuideLayer.innerHTML = "";
+
+    const first = editor.charCoords({line: 0, ch: 0}, "local");
+    const second = editor.charCoords({line: 0, ch: 1}, "local");
+    let charWidth = second.left - first.left;
+
+    if (!Number.isFinite(charWidth) || charWidth <= 0) {
+      charWidth = editor.defaultCharWidth();
+    }
+    if (!Number.isFinite(charWidth) || charWidth <= 0) {
+      charWidth = 8.4;
+    }
+
+    let maxIndent = 0;
+    for (let i = 0; i < editor.lineCount(); i++) {
+      maxIndent = Math.max(maxIndent, getIndentLevel(editor.getLine(i)));
+    }
+
+    maxIndent = Math.min(maxIndent, 20);
+
+    for (let level = 1; level <= maxIndent; level++) {
+      const guide = document.createElement("div");
+      guide.className = "indent-guide level-" + (((level - 1) % 8) + 1);
+      guide.style.left = Math.round(first.left + level * 4 * charWidth - 1) + "px";
+      indentGuideLayer.appendChild(guide);
+    }
+  }
+
+
+  /* =========================================================
+     Automatic Flowchart Generator
+     ========================================================= */
+
+  function mermaidText(value) {
+    /*
+      Mermaid parses square brackets as part of its node syntax. To preserve
+      actual array notation in the final rendered flowchart, temporarily
+      replace [ ] with harmless Unicode placeholders and restore them after
+      Mermaid renders the SVG.
+    */
+    return String(value)
+      .replace(/\\/g, " ")
+      /* Quote characters are syntax in Mermaid labels. Pseudocode string
+         literals are already clear without their delimiter characters, and
+         removing them prevents valid OUTPUT text from breaking the diagram. */
+      .replace(/["']/g, "")
+      .replace(/`/g, "'")
+      .replace(/\[/g, "⟦")
+      .replace(/\]/g, "⟧")
+      .replace(/[{}]/g, "")
+      .replace(/[()]/g, ch => ch === "(" ? "（" : "）")
+      .replace(/\|/g, "/")
+      .replace(/\//g, "／")
+      .replace(/\r?\n/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function createFlowNode(nodes, type, label) {
+    const id = "N" + (nodes.length + 1);
+    nodes.push({
+      id,
+      type,
+      label: mermaidText(label)
+    });
+    return id;
+  }
+
+  function edge(edges, from, to, label) {
+    if (!from || !to) return;
+    edges.push({
+      from,
+      to,
+      label: label ? mermaidText(label) : ""
+    });
+  }
+
+  function flowShape(type, label) {
+    const safe = mermaidText(label);
+
+    if (type === "terminal") return `((${JSON.stringify(safe)}))`;
+    if (type === "decision") return `{${JSON.stringify(safe)}}`;
+    if (type === "io") return `[/"${safe}"/]`;
+    if (type === "merge") return `(( ))`;
+    return `[${JSON.stringify(safe)}]`;
+  }
+
+  function statementFlowType(line) {
+    const upper = line.trim().toUpperCase();
+
+    /*
+      Declarations define data; they are not execution steps in a flowchart.
+    */
+    if (/^(DECLARE|CONSTANT)\b/.test(upper)) return null;
+
+    if (/^(INPUT|OUTPUT)\b/.test(upper)) return "io";
+
+    if (/^(OPENFILE|READFILE|WRITEFILE|CLOSEFILE|CALL|RETURN)\b/.test(upper)) {
+      return "process";
+    }
+
+    if (/<-/.test(line)) return "process";
+
+    return null;
+  }
+
+  function simpleFlowLabel(line) {
+    /*
+      Keep Cambridge assignment notation inside process boxes.
+      Example: Total <- Total + mark[i]  →  Total ← Total + mark[i]
+    */
+    return line
+      .trim()
+      .replace(/\s+/g, " ")
+      .replace(/\s*(?:<-|←)\s*/g, "  ←  ")
+      .replace(/\s+/g, " ");
+  }
+
+  function buildFlowchart(source) {
+    const cleaned = cleanSource(source);
+    let main;
+
+    try {
+      main = collectDefinitions(cleaned);
+    } catch (e) {
+      throw e;
+    }
+
+    const nodes = [];
+    const edges = [];
+
+    const startNode = createFlowNode(nodes, "terminal", "START");
+
+    function addSimple(item) {
+      const type = statementFlowType(item.text);
+      if (!type) return null;
+
+      return createFlowNode(nodes, type, simpleFlowLabel(item.text));
+    }
+
+    function parseSequence(block, start, endExclusive) {
+      let pos = start;
+      let entry = null;
+      let exits = [];
+
+      function attach(newEntry) {
+        if (!entry) entry = newEntry;
+        if (exits.length && newEntry) {
+          exits.forEach(e => edge(edges, e, newEntry));
+        }
+        exits = newEntry ? [newEntry] : exits;
+      }
+
+      while (pos < endExclusive) {
+        const raw = trimComment(block[pos].text);
+        const line = raw.trim();
+
+        if (!line) {
+          pos++;
+          continue;
+        }
+
+        const upper = line.toUpperCase();
+
+        /*
+          DECLARE and CONSTANT establish data definitions. They are not
+          executable flowchart steps, so intentionally omit them.
+        */
+        if (/^(DECLARE|CONSTANT)\b/.test(upper)) {
+          pos++;
+          continue;
+        }
+
+        /* IF / ELSE / ENDIF */
+        if (/^IF\b/.test(upper)) {
+          const structure = findIfStructure(block.map(x => x.text), pos);
+          if (structure.endIndex < 0 || structure.endIndex >= endExclusive) {
+            throw new PseudoRuntimeError("Missing ENDIF.", block[pos].lineNo);
+          }
+
+          let condition = line.replace(/^IF\s+/i, "").trim();
+          condition = condition.replace(/\s+THEN\s*$/i, "");
+
+          const decision = createFlowNode(nodes, "decision", "IF " + condition);
+
+          if (!entry) entry = decision;
+          else exits.forEach(e => edge(edges, e, decision));
+
+          const yesStart = pos + 1;
+          const yesEnd = structure.elseIndex >= 0 ? structure.elseIndex : structure.endIndex;
+          const yes = parseSequence(block, yesStart, yesEnd);
+
+          const merge = createFlowNode(nodes, "merge", "");
+
+          if (yes.entry) {
+            edge(edges, decision, yes.entry, "YES");
+            yes.exits.forEach(e => edge(edges, e, merge));
+          } else {
+            edge(edges, decision, merge, "YES");
+          }
+
+          if (structure.elseIndex >= 0) {
+            const no = parseSequence(block, structure.elseIndex + 1, structure.endIndex);
+            if (no.entry) {
+              edge(edges, decision, no.entry, "NO");
+              no.exits.forEach(e => edge(edges, e, merge));
+            } else {
+              edge(edges, decision, merge, "NO");
+            }
+          } else {
+            edge(edges, decision, merge, "NO");
+          }
+
+          exits = [merge];
+          pos = structure.endIndex + 1;
+          continue;
+        }
+
+        /* FOR / NEXT */
+        if (/^FOR\b/.test(upper)) {
+          const end = findForStructure(block.map(x => x.text), pos);
+          if (end < 0 || end >= endExclusive) {
+            throw new PseudoRuntimeError("Missing NEXT.", block[pos].lineNo);
+          }
+
+          const spec = parseFor(line, null, block[pos].lineNo);
+          const init = createFlowNode(
+            nodes,
+            "process",
+            simpleFlowLabel(`${spec.identifier} <- ${spec.start}`)
+          );
+          const decision = createFlowNode(
+            nodes,
+            "decision",
+            `${spec.identifier} ≤ ${spec.end}?`
+          );
+          const increment = createFlowNode(
+            nodes,
+            "process",
+            simpleFlowLabel(`${spec.identifier} <- ${spec.identifier} + ${spec.step}`)
+          );
+          const merge = createFlowNode(nodes, "merge", "");
+
+          if (!entry) entry = init;
+          else exits.forEach(e => edge(edges, e, init));
+
+          edge(edges, init, decision);
+
+          const body = parseSequence(block, pos + 1, end);
+          if (body.entry) {
+            edge(edges, decision, body.entry, "YES");
+            body.exits.forEach(e => edge(edges, e, increment));
+          } else {
+            edge(edges, decision, increment, "YES");
+          }
+
+          edge(edges, increment, decision);
+          edge(edges, decision, merge, "NO");
+
+          exits = [merge];
+          pos = end + 1;
+          continue;
+        }
+
+        /* WHILE / ENDWHILE */
+        if (/^WHILE\b/.test(upper)) {
+          const end = findWhileStructure(block.map(x => x.text), pos);
+          if (end < 0 || end >= endExclusive) {
+            throw new PseudoRuntimeError("Missing ENDWHILE.", block[pos].lineNo);
+          }
+
+          let condition = line.replace(/^WHILE\s+/i, "").trim();
+          condition = condition.replace(/\s+DO\s*$/i, "");
+
+          const decision = createFlowNode(nodes, "decision", `WHILE ${condition}?`);
+          const merge = createFlowNode(nodes, "merge", "");
+
+          if (!entry) entry = decision;
+          else exits.forEach(e => edge(edges, e, decision));
+
+          const body = parseSequence(block, pos + 1, end);
+          if (body.entry) {
+            edge(edges, decision, body.entry, "YES");
+            body.exits.forEach(e => edge(edges, e, decision));
+          } else {
+            edge(edges, decision, decision, "YES");
+          }
+
+          edge(edges, decision, merge, "NO");
+          exits = [merge];
+          pos = end + 1;
+          continue;
+        }
+
+        /* REPEAT / UNTIL */
+        if (/^REPEAT$/.test(upper)) {
+          const end = findRepeatStructure(block.map(x => x.text), pos);
+          if (end < 0 || end >= endExclusive) {
+            throw new PseudoRuntimeError("Missing UNTIL.", block[pos].lineNo);
+          }
+
+          const body = parseSequence(block, pos + 1, end);
+          const bodyEntry = body.entry || createFlowNode(nodes, "process", "REPEAT BODY");
+          let condition = trimComment(block[end].text).trim().replace(/^UNTIL\s+/i, "");
+          const decision = createFlowNode(nodes, "decision", `UNTIL ${condition}?`);
+          const merge = createFlowNode(nodes, "merge", "");
+
+          if (!entry) entry = bodyEntry;
+          else exits.forEach(e => edge(edges, e, bodyEntry));
+
+          body.exits.forEach(e => edge(edges, e, decision));
+          edge(edges, decision, merge, "YES");
+          edge(edges, decision, bodyEntry, "NO");
+
+          exits = [merge];
+          pos = end + 1;
+          continue;
+        }
+
+        /* CASE OF */
+        if (/^CASE\s+OF\b/.test(upper)) {
+          const end = findCaseStructure(block.map(x => x.text), pos);
+          if (end < 0 || end >= endExclusive) {
+            throw new PseudoRuntimeError("Missing ENDCASE.", block[pos].lineNo);
+          }
+
+          const selector = line.replace(/^CASE\s+OF\s+/i, "").trim();
+          const decision = createFlowNode(nodes, "decision", `CASE ${selector}`);
+          const merge = createFlowNode(nodes, "merge", "");
+
+          if (!entry) entry = decision;
+          else exits.forEach(e => edge(edges, e, decision));
+
+          for (let i = pos + 1; i < end; i++) {
+            const clause = trimComment(block[i].text).trim();
+            if (!clause) continue;
+
+            let cm = clause.match(/^OTHERWISE\s+(.*)$/i);
+            if (cm) {
+              const action = createFlowNode(nodes, statementFlowType(cm[1]) || "process", simpleFlowLabel(cm[1]));
+              edge(edges, decision, action, "OTHERWISE");
+              edge(edges, action, merge);
+              continue;
+            }
+
+            cm = clause.match(/^(.*?)\s*:\s*(.*)$/);
+            if (cm) {
+              const action = createFlowNode(nodes, statementFlowType(cm[2]) || "process", simpleFlowLabel(cm[2]));
+              edge(edges, decision, action, cm[1].trim());
+              edge(edges, action, merge);
+            }
+          }
+
+          exits = [merge];
+          pos = end + 1;
+          continue;
+        }
+
+        /* Closing markers are consumed by their parent structures. */
+        if (/^(ELSE|ENDIF|ENDCASE|NEXT|UNTIL|ENDWHILE)\b/.test(upper)) {
+          pos++;
+          continue;
+        }
+
+        const node = addSimple(block[pos]);
+        if (node) {
+          if (!entry) entry = node;
+          else exits.forEach(e => edge(edges, e, node));
+          exits = [node];
+        }
+
+        pos++;
+      }
+
+      return { entry, exits };
+    }
+
+    const parsed = parseSequence(main, 0, main.length);
+    const endNode = createFlowNode(nodes, "terminal", "END");
+
+    if (parsed.entry) {
+      edge(edges, startNode, parsed.entry);
+      parsed.exits.forEach(e => edge(edges, e, endNode));
+    } else {
+      edge(edges, startNode, endNode);
+    }
+
+    let graph = "flowchart TD\n";
+    graph += "  %% Generated automatically from Cambridge 2210 pseudocode\n";
+
+    nodes.forEach(n => {
+      graph += `  ${n.id}${flowShape(n.type, n.label)}\n`;
+    });
+
+    edges.forEach(e => {
+      graph += `  ${e.from} -->${e.label ? `|${e.label}|` : ""} ${e.to}\n`;
+    });
+
+    graph += `
+  classDef terminal fill:#123b27,stroke:#27ae60,stroke-width:2px,color:#ffffff;
+  classDef process fill:#182029,stroke:#607080,stroke-width:1.5px,color:#eef3f6;
+  classDef io fill:#102d2a,stroke:#52d6c7,stroke-width:1.5px,color:#eef3f6;
+  classDef decision fill:#352a10,stroke:#f4c44e,stroke-width:1.7px,color:#ffffff;
+  classDef merge fill:#26303a,stroke:#657280,stroke-width:1px,color:#26303a;
+  class N1,${endNode} terminal;
+`;
+
+    nodes.forEach(n => {
+      if (n.type === "process") graph += `  class ${n.id} process;\n`;
+      else if (n.type === "io") graph += `  class ${n.id} io;\n`;
+      else if (n.type === "decision") graph += `  class ${n.id} decision;\n`;
+      else if (n.type === "merge") graph += `  class ${n.id} merge;\n`;
+    });
+
+    return graph;
+  }
+
+  async function generateFlowchart(source) {
+    if (typeof mermaid === "undefined") {
+      throw new Error("Flowchart engine could not be loaded. Please check your internet connection.");
+    }
+
+    const graph = buildFlowchart(source);
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "loose",
+      theme: "dark",
+      flowchart: {
+        htmlLabels: true,
+        curve: "basis",
+        useMaxWidth: false,
+        nodeSpacing: 55,
+        rankSpacing: 65
+      },
+      themeVariables: {
+        background: "#090c10",
+        primaryTextColor: "#eef3f6",
+        lineColor: "#74808c",
+        fontFamily: "Segoe UI, Arial, sans-serif",
+        fontSize: "13px"
+      }
+    });
+
+    const renderId = "flowchart-" + Date.now();
+    const result = await mermaid.render(renderId, graph);
+
+    /*
+      Mermaid has finished parsing. Restore literal pseudocode array brackets
+      in the rendered SVG/HTML labels.
+    */
+    flowchart.innerHTML = result.svg
+      .replace(/⟦/g, "[")
+      .replace(/⟧/g, "]");
+
+    const svgElement = flowchart.querySelector("svg");
+    if (svgElement && !svgElement.getAttribute("viewBox")) {
+      const w = parseFloat(svgElement.getAttribute("width")) || 1200;
+      const h = parseFloat(svgElement.getAttribute("height")) || 800;
+      svgElement.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    }
+
+    if (result.bindFunctions) {
+      result.bindFunctions(flowchart);
+    }
+  }
+
+  function currentFlowchartSvg() {
+    const svg = flowchart.querySelector("svg");
+    if (!svg) throw new Error("Generate a flowchart first.");
+    return svg.cloneNode(true);
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = filename;
+    a.rel = "noopener";
+    a.style.display = "none";
+
+    document.body.appendChild(a);
+    a.click();
+
+    /*
+      Delay revocation slightly. This is more reliable with Chromium/Brave
+      when the compiler is opened as a local file.
+    */
+    setTimeout(() => {
+      try { URL.revokeObjectURL(url); } catch {}
+      try { a.remove(); } catch {}
+    }, 1500);
+  }
+
+  function downloadFlowchartSvg() {
+    const svg = currentFlowchartSvg();
+    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    svg.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+
+    const text = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([text], { type: "image/svg+xml;charset=utf-8" });
+
+    const filename =
+      fileNameSafe(activeTab().name)
+        .replace(/\.(pseudo|txt)$/i, "") +
+      "_flowchart.svg";
+
+    triggerBlobDownload(blob, filename);
+  }
+
+  async function downloadFlowchartPdf() {
+    const svg = currentFlowchartSvg();
+    const Jspdf = window.jspdf && window.jspdf.jsPDF;
+
+    if (!Jspdf) {
+      throw new Error(
+        "PDF engine could not be loaded. Check your internet connection and reload the compiler."
+      );
+    }
+
+    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    svg.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+
+    let width = parseFloat(svg.getAttribute("width"));
+    let height = parseFloat(svg.getAttribute("height"));
+    let viewBox = svg.getAttribute("viewBox");
+
+    if ((!width || !height) && viewBox) {
+      const parts = viewBox.trim().split(/[ ,]+/).map(Number);
+
+      if (parts.length >= 4) {
+        width = parts[2];
+        height = parts[3];
+      }
+    }
+
+    width = Number.isFinite(width) && width > 0 ? width : 1200;
+    height = Number.isFinite(height) && height > 0 ? height : 800;
+
+    if (!viewBox) {
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    }
+
+    /*
+      SVG -> PNG canvas -> jsPDF.
+
+      Mermaid's rendered SVG is serialized into a data URL. Using a data URL
+      avoids object-URL loading problems that can occur when the compiler is
+      opened directly from a local file:// URL.
+    */
+    const svgText = new XMLSerializer().serializeToString(svg);
+    const svgDataUrl =
+      "data:image/svg+xml;charset=utf-8," +
+      encodeURIComponent(svgText);
+
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(900, Math.ceil(width * scale));
+    canvas.height = Math.max(700, Math.ceil(height * scale));
+
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+      throw new Error("Could not create the PDF rendering canvas.");
+    }
+
+    ctx.fillStyle = "#090c10";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    await new Promise((resolve, reject) => {
+      const img = new Image();
+
+      img.onload = () => {
+        try {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      img.onerror = () => {
+        reject(new Error(
+          "The flowchart could not be converted to an image for PDF export."
+        ));
+      };
+
+      img.src = svgDataUrl;
+    });
+
+    const ratio = width / height;
+    const orientation = ratio >= 1.15 ? "landscape" : "portrait";
+    const pdf = new Jspdf({
+      orientation,
+      unit: "mm",
+      format: "a4"
+    });
+
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+
+    const margin = 8;
+    const title =
+      activeTab().name.replace(/\.(pseudo|txt)$/i, "") +
+      " — Flowchart";
+
+    /*
+      White A4 page with dark flowchart panel. This prints much better than
+      using a full-page dark background while retaining the compiler styling.
+    */
+    pdf.setFillColor(255, 255, 255);
+    pdf.rect(0, 0, pageW, pageH, "F");
+
+    pdf.setTextColor(35, 42, 49);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(12);
+    pdf.text(title, margin, margin + 4);
+
+    const maxW = pageW - margin * 2;
+    const maxH = pageH - margin * 2 - 12;
+
+    const imageRatio = canvas.width / canvas.height;
+
+    let drawW = maxW;
+    let drawH = drawW / imageRatio;
+
+    if (drawH > maxH) {
+      drawH = maxH;
+      drawW = drawH * imageRatio;
+    }
+
+    const x = (pageW - drawW) / 2;
+    const y = margin + 9;
+
+    pdf.addImage(
+      canvas.toDataURL("image/png"),
+      "PNG",
+      x,
+      y,
+      drawW,
+      drawH,
+      undefined,
+      "FAST"
+    );
+
+    const filename =
+      fileNameSafe(activeTab().name)
+        .replace(/\.(pseudo|txt)$/i, "") +
+      "_flowchart.pdf";
+
+    pdf.save(filename);
+  }
+
+  function showOutputView() {
+    output.style.display = "";
+    flowchartWrap.hidden = true;
+
+    outputViewBtn.classList.add("active");
+    flowchartViewBtn.classList.remove("active");
+
+    viewerTitle.textContent = "Compiler Output";
+    viewerSubtitle.textContent = "Output, INPUT prompts, and syntax errors";
+  }
+
+  function showFlowchartView() {
+    output.style.display = "none";
+    flowchartWrap.hidden = false;
+
+    outputViewBtn.classList.remove("active");
+    flowchartViewBtn.classList.add("active");
+
+    viewerTitle.textContent = "Flowchart";
+    viewerSubtitle.textContent = "Automatically generated from the executable pseudocode";
+  }
+
+  /* =========================================================
+     Compiler / Interpreter
+     ========================================================= */
+
+  class PseudoRuntimeError extends Error {
+    constructor(message, lineNo) {
+      super(message);
+      this.name = "PseudoRuntimeError";
+      this.lineNo = lineNo || 0;
+    }
+  }
+
+  class Env {
+    constructor(parent = null) {
+      this.parent = parent;
+      this.values = Object.create(null);
+      this.types = Object.create(null);
+      this.constants = Object.create(null);
+      this.recordDefs = parent ? parent.recordDefs : Object.create(null);
+    }
+
+    key(name) {
+      return String(name).toLowerCase();
+    }
+
+    hasLocal(name) {
+      return Object.prototype.hasOwnProperty.call(this.values, this.key(name));
+    }
+
+    has(name) {
+      const k = this.key(name);
+      return this.hasLocal(name) || (this.parent && this.parent.has(name));
+    }
+
+    get(name) {
+      const k = this.key(name);
+      if (Object.prototype.hasOwnProperty.call(this.values, k)) {
+        return this.values[k];
+      }
+      if (this.parent) return this.parent.get(name);
+      throw new Error("Unknown identifier: " + name);
+    }
+
+    set(name, value, lineNo, allowExistingParent = true) {
+      const k = this.key(name);
+
+      if (Object.prototype.hasOwnProperty.call(this.constants, k)) {
+        throw new PseudoRuntimeError(`Cannot assign to CONSTANT "${name}".`, lineNo);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(this.values, k)) {
+        this.values[k] = value;
+        return;
+      }
+
+      if (allowExistingParent && this.parent && this.parent.has(name)) {
+        this.parent.set(name, value, lineNo, true);
+        return;
+      }
+
+      throw new PseudoRuntimeError(`Unknown identifier: ${name}`, lineNo);
+    }
+
+    declare(name, type, lineNo) {
+      const k = this.key(name);
+      if (this.hasLocal(name)) {
+        throw new PseudoRuntimeError(`Identifier "${name}" already declared.`, lineNo);
+      }
+      this.types[k] = type.toUpperCase();
+      this.values[k] = defaultValue(type);
+    }
+
+    constant(name, value, lineNo) {
+      const k = this.key(name);
+      if (this.hasLocal(name)) {
+        throw new PseudoRuntimeError(`Identifier "${name}" already declared.`, lineNo);
+      }
+      this.constants[k] = true;
+      this.values[k] = value;
+    }
+  }
+
+  function defaultValue(type) {
+    switch (String(type).toUpperCase()) {
+      case "INTEGER": return 0;
+      case "REAL": return 0.0;
+      case "CHAR": return "";
+      case "STRING": return "";
+      case "BOOLEAN": return false;
+      default: return null;
+    }
+  }
+
+  class PArray {
+    constructor(bounds, type) {
+      this.bounds = bounds;
+      this.type = type.toUpperCase();
+      this.data = Object.create(null);
+    }
+
+    normalizeIndex(index, dim) {
+      const b = this.bounds[dim];
+      const n = Number(index);
+      if (!Number.isInteger(n) || n < b[0] || n > b[1]) {
+        throw new Error(`Array index ${index} is outside [${b[0]}:${b[1]}].`);
+      }
+      return n;
+    }
+
+    key(indices) {
+      return indices.map((x, i) => this.normalizeIndex(x, i)).join(",");
+    }
+
+    get(indices) {
+      const k = this.key(indices);
+      if (!Object.prototype.hasOwnProperty.call(this.data, k)) {
+        if (this.recordDef) {
+          const instance = Object.create(null);
+          this.recordDef.fields.forEach(field => instance[field.name] = defaultValue(field.type));
+          this.data[k] = instance;
+          return instance;
+        }
+        return defaultValue(this.type);
+      }
+      return this.data[k];
+    }
+
+    set(indices, value) {
+      if (this.recordDef && value && typeof value === 'object') {
+        const instance = Object.create(null);
+        this.recordDef.fields.forEach(field => instance[field.name] = value[field.name] !== undefined ? value[field.name] : defaultValue(field.type));
+        this.data[this.key(indices)] = instance;
+      } else this.data[this.key(indices)] = value;
+    }
+
+    /* Number of available elements across all declared dimensions. */
+    length() {
+      return this.bounds.reduce((count, bound) => {
+        return count * Math.max(0, bound[1] - bound[0] + 1);
+      }, 1);
+    }
+
+    /* Readable whole-array output for OUTPUT ArrayName. */
+    toDisplayString() {
+      const dimensions = this.bounds || [];
+      const total = this.length();
+      const MAX_DISPLAY_ELEMENTS = 500;
+      const scalar = value => value === null || value === undefined
+        ? ""
+        : value === true ? "TRUE" : value === false ? "FALSE" : String(value);
+
+      if (dimensions.length === 1) {
+        const [lower, upper] = dimensions[0];
+        const values = [];
+        for (let i = lower; i <= upper && values.length < MAX_DISPLAY_ELEMENTS; i++) {
+          values.push(scalar(this.get([i])));
+        }
+        if (total > MAX_DISPLAY_ELEMENTS) values.push(`… (${total} elements total)`);
+        return `[${values.join(", ")}]`;
+      }
+
+      if (dimensions.length === 2 && total <= MAX_DISPLAY_ELEMENTS) {
+        const [[rowLower, rowUpper], [colLower, colUpper]] = dimensions;
+        const rows = [];
+        for (let row = rowLower; row <= rowUpper; row++) {
+          const values = [];
+          for (let col = colLower; col <= colUpper; col++) {
+            values.push(scalar(this.get([row, col])));
+          }
+          rows.push(`[${values.join(", ")}]`);
+        }
+        return `[${rows.join(", ")}]`;
+      }
+
+      /* Large or unusual arrays are bounded to avoid freezing the browser. */
+      const values = [];
+      const indexes = [];
+      const visit = (dimension, path) => {
+        if (values.length >= MAX_DISPLAY_ELEMENTS) return;
+        if (dimension >= dimensions.length) {
+          values.push(scalar(this.get(path)));
+          return;
+        }
+        const [lower, upper] = dimensions[dimension];
+        for (let index = lower; index <= upper && values.length < MAX_DISPLAY_ELEMENTS; index++) {
+          path.push(index);
+          visit(dimension + 1, path);
+          path.pop();
+        }
+      };
+      visit(0, indexes);
+      if (total > MAX_DISPLAY_ELEMENTS) values.push(`… (${total} elements total)`);
+      return `[${values.join(", ")}]`;
+    }
+  }
+
+  function isPArrayValue(value) {
+    return value instanceof PArray || Boolean(
+      value &&
+      Array.isArray(value.bounds) &&
+      typeof value.get === "function" &&
+      typeof value.set === "function" &&
+      typeof value.length === "function" &&
+      typeof value.toDisplayString === "function"
+    );
+  }
+
+  const procedures = Object.create(null);
+  const functions = Object.create(null);
+  /* openFiles = currently opened runtime handles; browserFiles = persistent files */
+
+
+  /* =========================================================
+     Browser file workspace for Cambridge 2210
+     ========================================================= */
+
+  function loadBrowserFiles() {
+    const files = Object.create(null);
+
+    try {
+      const raw = localStorage.getItem(FILES_STORAGE_KEY);
+
+      if (raw) {
+        const parsed = JSON.parse(raw);
+
+        if (parsed && typeof parsed === "object") {
+          Object.keys(parsed).forEach(name => {
+            files[String(name)] = typeof parsed[name] === "string"
+              ? parsed[name]
+              : "";
+          });
+        }
+      }
+    } catch {}
+
+    /* Migrate files from the earliest 2210 compiler versions. */
+    try {
+      Object.keys(localStorage).forEach(key => {
+        if (!key.startsWith("showmik_2210_virtualfile_")) return;
+
+        const name = key.replace("showmik_2210_virtualfile_", "");
+        const oldValue = JSON.parse(localStorage.getItem(key));
+
+        if (!Object.prototype.hasOwnProperty.call(files, name)) {
+          files[name] = Array.isArray(oldValue)
+            ? oldValue.join("\n")
+            : String(oldValue ?? "");
+        }
+      });
+    } catch {}
+
+    return files;
+  }
+
+  function saveBrowserFiles() {
+    try {
+      localStorage.setItem(FILES_STORAGE_KEY, JSON.stringify(browserFiles));
+    } catch {
+      saveState.textContent = "Browser file storage unavailable";
+    }
+
+    renderFileList();
+  }
+
+  function fileDisplayName(name) {
+    return String(name || "").trim() || "untitled.txt";
+  }
+
+  function fileExtension(name) {
+    const m = String(name).match(/\.([A-Za-z0-9]+)$/);
+    return m ? m[1].toUpperCase().slice(0, 4) : "TXT";
+  }
+
+  function fileSizeText(content) {
+    const bytes = new Blob([String(content || "")]).size;
+
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function safeFileName(name) {
+    let clean = String(name || "")
+      .trim()
+      .replace(/[<>:"/\\\\|?*\x00-\x1F]/g, "_");
+
+    if (!clean) clean = "untitled.txt";
+    if (!/\.[A-Za-z0-9]+$/.test(clean)) clean += ".txt";
+
+    return clean.slice(0, 120);
+  }
+
+  function normalizeFileContent(content) {
+    return String(content || "").replace(/\r\n/g, "\n");
+  }
+
+  function splitFileLines(content) {
+    const normalized = normalizeFileContent(content);
+
+    if (normalized === "") return [];
+
+    const lines = normalized.split("\n");
+
+    /* A final newline terminates the last record; it is not another record. */
+    if (normalized.endsWith("\n")) lines.pop();
+
+    return lines;
+  }
+
+  function renderFileList() {
+    if (!fileList) return;
+
+    fileList.innerHTML = "";
+
+    const names = Object.keys(browserFiles).sort((a,b) =>
+      a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
+    );
+
+    if (!names.length) {
+      const empty = document.createElement("div");
+      empty.className = "files-empty";
+      empty.innerHTML =
+        "<div><strong>No files yet</strong><br>" +
+        "Use OPENFILE / WRITEFILE in your pseudocode or create a TXT file here.</div>";
+      fileList.appendChild(empty);
+      return;
+    }
+
+    names.forEach(name => {
+      const row = document.createElement("div");
+      row.className = "file-row";
+
+      const icon = document.createElement("div");
+      icon.className = "file-icon";
+      icon.textContent = fileExtension(name);
+
+      const meta = document.createElement("div");
+      meta.className = "file-meta";
+
+      const title = document.createElement("div");
+      title.className = "file-name";
+      title.textContent = name;
+
+      const size = document.createElement("div");
+      size.className = "file-size";
+      size.textContent = fileSizeText(browserFiles[name]);
+
+      meta.append(title, size);
+
+      const actions = document.createElement("div");
+      actions.className = "file-row-actions";
+
+      const open = document.createElement("button");
+      open.className = "file-row-btn";
+      open.type = "button";
+      open.textContent = "Open";
+      open.title = "Open file in a tab";
+      open.onclick = () => openFileAsTab(name);
+
+      const download = document.createElement("button");
+      download.className = "file-row-btn";
+      download.type = "button";
+      download.textContent = "↓";
+      download.title = "Download file";
+      download.onclick = () => downloadBrowserFile(name);
+
+      const remove = document.createElement("button");
+      remove.className = "file-row-btn";
+      remove.type = "button";
+      remove.textContent = "×";
+      remove.title = "Delete file";
+      remove.onclick = () => deleteBrowserFile(name);
+
+      actions.append(open, download, remove);
+      row.append(icon, meta, actions);
+      fileList.appendChild(row);
+    });
+  }
+
+  function showFilesView() {
+    output.style.display = "none";
+    flowchartWrap.hidden = true;
+    const traceWrap = document.getElementById("traceTableWrap");
+    if (traceWrap) {
+      traceWrap.hidden = true;
+      traceWrap.style.display = "none";
+    }
+
+    if (filesWrap) filesWrap.style.display = "flex";
+
+    outputViewBtn.classList.remove("active");
+    flowchartViewBtn.classList.remove("active");
+    const traceViewBtn = document.getElementById("traceTableViewBtn");
+    if (traceViewBtn) traceViewBtn.classList.remove("active");
+    if (filesViewBtn) filesViewBtn.classList.add("active");
+
+    viewerTitle.textContent = "Files";
+    viewerSubtitle.textContent = "Create, import, edit, and download browser-saved text files";
+    renderFileList();
+  }
+
+  function showOutputView() {
+    output.style.display = "";
+    if (compilerProblems) compilerProblems.hidden = true;
+    if (problemsViewBtn) problemsViewBtn.classList.remove("active");
+    if (filesWrap) filesWrap.style.display = "none";
+    flowchartWrap.hidden = true;
+    const traceWrap = document.getElementById("traceTableWrap");
+    if (traceWrap) {
+      traceWrap.hidden = true;
+      traceWrap.style.display = "none";
+    }
+
+    outputViewBtn.classList.add("active");
+    flowchartViewBtn.classList.remove("active");
+    const traceViewBtn = document.getElementById("traceTableViewBtn");
+    if (traceViewBtn) traceViewBtn.classList.remove("active");
+    if (filesViewBtn) filesViewBtn.classList.remove("active");
+
+    viewerTitle.textContent = "Compiler Output";
+    viewerSubtitle.textContent = "Output, INPUT prompts, and syntax errors";
+  }
+
+  function showFlowchartView() {
+    output.style.display = "none";
+    if (filesWrap) filesWrap.style.display = "none";
+    flowchartWrap.hidden = false;
+    const traceWrap = document.getElementById("traceTableWrap");
+    if (traceWrap) {
+      traceWrap.hidden = true;
+      traceWrap.style.display = "none";
+    }
+
+    outputViewBtn.classList.remove("active");
+    flowchartViewBtn.classList.add("active");
+    const traceViewBtn = document.getElementById("traceTableViewBtn");
+    if (traceViewBtn) traceViewBtn.classList.remove("active");
+    if (filesViewBtn) filesViewBtn.classList.remove("active");
+
+    viewerTitle.textContent = "Flowchart";
+    viewerSubtitle.textContent = "Automatically generated from the executable pseudocode";
+  }
+
+  function openFileAsTab(name) {
+    if (!Object.prototype.hasOwnProperty.call(browserFiles, name)) return;
+
+    let tab = tabs.find(t => t.kind === "file" && t.fileName === name);
+
+    if (!tab) {
+      tab = {
+        id: id(),
+        name: fileDisplayName(name),
+        code: normalizeFileContent(browserFiles[name]),
+        dirty: false,
+        kind: "file",
+        fileName: name
+      };
+      tabs.push(tab);
+    } else {
+      tab.code = normalizeFileContent(browserFiles[name]);
+      tab.dirty = false;
+    }
+
+    activeTabId = tab.id;
+    applyTabToEditor(tab);
+    renderTabs();
+    saveWorkspace();
+    showOutputView();
+    editor.focus();
+  }
+
+  function createBrowserTextFile() {
+    let name = window.prompt("Enter text file name:", "Data.txt");
+    if (name === null) return;
+
+    name = safeFileName(name);
+
+    if (!Object.prototype.hasOwnProperty.call(browserFiles, name)) {
+      browserFiles[name] = "";
+      saveBrowserFiles();
+    }
+
+    openFileAsTab(name);
+    setStatus("Text file opened in new tab");
+  }
+
+  function downloadBrowserFile(name) {
+    if (!Object.prototype.hasOwnProperty.call(browserFiles, name)) return;
+
+    const blob = new Blob([browserFiles[name]], {
+      type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safeFileName(name);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    setStatus("File downloaded");
+    setTimeout(() => setStatus("Saved in browser"), 1000);
+  }
+
+  function deleteBrowserFile(name) {
+    if (!window.confirm(`Delete "${name}"?`)) return;
+
+    delete browserFiles[name];
+    saveBrowserFiles();
+
+    delete openFiles[name];
+
+    const fileTabs = tabs.filter(t => t.kind === "file" && t.fileName === name);
+    fileTabs.forEach(tab => {
+      const index = tabs.findIndex(t => t.id === tab.id);
+      if (index >= 0) tabs.splice(index, 1);
+    });
+
+    if (!tabs.length) {
+      const fallback = makeWorkspace().tabs[0];
+      tabs.push(fallback);
+      activeTabId = fallback.id;
+    }
+
+    if (!tabs.some(t => t.id === activeTabId)) {
+      activeTabId = tabs[0].id;
+    }
+
+    const active = activeTab();
+    applyTabToEditor(active);
+    renderTabs();
+    saveWorkspace();
+  }
+
+  function persistFileFromRuntime(filename, mode, lines) {
+    const normalizedMode = String(mode).toUpperCase();
+    if (!["WRITE", "APPEND"].includes(normalizedMode)) return false;
+
+    const cleanName = fileDisplayName(filename);
+    browserFiles[cleanName] = normalizeFileContent(lines.join("\n"));
+
+    saveBrowserFiles();
+
+    if (currentRunChangedFiles) {
+      currentRunChangedFiles.add(cleanName);
+    }
+
+    return true;
+  }
+
+  function openRuntimeFile(filename, mode, lineNo) {
+    const name = fileDisplayName(filename);
+    const normalizedMode = String(mode).toUpperCase();
+
+    if (openFiles[name]) {
+      throw new PseudoRuntimeError(`File "${name}" is already open.`, lineNo);
+    }
+
+    if (normalizedMode === "WRITE") {
+      openFiles[name] = {
+        mode: "WRITE",
+        lines: [],
+        readIndex: 0
+      };
+      return;
+    }
+
+    if (normalizedMode === "APPEND") {
+      const existing = Object.prototype.hasOwnProperty.call(browserFiles, name)
+        ? normalizeFileContent(browserFiles[name])
+        : "";
+
+      openFiles[name] = {
+        mode: "APPEND",
+        lines: splitFileLines(existing),
+        readIndex: 0
+      };
+      return;
+    }
+
+    if (normalizedMode !== "READ") {
+      throw new PseudoRuntimeError(`Unsupported file mode "${mode}".`, lineNo);
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(browserFiles, name)) {
+      throw new PseudoRuntimeError(`File "${name}" does not exist.`, lineNo);
+    }
+
+    const content = normalizeFileContent(browserFiles[name]);
+
+    openFiles[name] = {
+      mode: "READ",
+      lines: splitFileLines(content),
+      readIndex: 0
+    };
+  }
+
+  function closeRuntimeFile(filename, lineNo) {
+    const name = fileDisplayName(filename);
+    const handle = openFiles[name];
+
+    if (!handle) {
+      throw new PseudoRuntimeError(`File "${name}" is not open.`, lineNo);
+    }
+
+    if (handle.mode === "WRITE" || handle.mode === "APPEND") {
+      persistFileFromRuntime(name, handle.mode, handle.lines);
+    }
+
+    delete openFiles[name];
+  }
+
+  function flushRuntimeWriteFiles() {
+    Object.keys(openFiles).forEach(name => {
+      const handle = openFiles[name];
+
+      if (handle && (handle.mode === "WRITE" || handle.mode === "APPEND")) {
+        persistFileFromRuntime(name, handle.mode, handle.lines);
+        delete openFiles[name];
+      }
+    });
+  }
+
+    function normalizeText(text) {
+    return String(text)
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/−/g, "-")
+      .replace(/–/g, "-")
+      .replace(/←/g, "<-")
+      .replace(/\u0000/g, "");
+  }
+
+  function stripLineNumber(line) {
+    return line.replace(/^\s*\d+\s+/, "");
+  }
+
+  function cleanSource(text) {
+    return normalizeText(text)
+      .split(/\r?\n/)
+      .map(stripLineNumber);
+  }
+
+  function isComment(line) {
+    return /^\s*\/\//.test(line) || /^\s*$/.test(line);
+  }
+
+  function trimComment(line) {
+    let quote = null;
+    for (let i = 0; i < line.length - 1; i++) {
+      const c = line[i];
+      if ((c === "'" || c === '"') && line[i - 1] !== "\\") {
+        if (quote === null) quote = c;
+        else if (quote === c) quote = null;
+      }
+      if (!quote && line[i] === "/" && line[i + 1] === "/") {
+        return line.slice(0, i).trimEnd();
+      }
+    }
+    return line;
+  }
+
+  function splitTopLevel(text, delimiter = ",") {
+    const parts = [];
+    let start = 0;
+    let depth = 0;
+    let quote = null;
+
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+
+      if ((c === "'" || c === '"') && text[i - 1] !== "\\") {
+        if (!quote) quote = c;
+        else if (quote === c) quote = null;
+        continue;
+      }
+
+      if (quote) continue;
+
+      if (c === "(" || c === "[") depth++;
+      else if (c === ")" || c === "]") depth--;
+      else if (c === delimiter && depth === 0) {
+        parts.push(text.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+
+    const tail = text.slice(start).trim();
+    if (tail) parts.push(tail);
+    return parts;
+  }
+
+  function findTopLevelAssignment(text) {
+    let depth = 0;
+    let quote = null;
+
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+
+      if ((c === "'" || c === '"') && text[i - 1] !== "\\") {
+        if (!quote) quote = c;
+        else if (quote === c) quote = null;
+        continue;
+      }
+
+      if (quote) continue;
+
+      if (c === "(" || c === "[") depth++;
+      else if (c === ")" || c === "]") depth--;
+      else if (depth === 0 && text.startsWith("<-", i)) {
+        return i;
+      }
+    }
+
+    return -1;
+  }
+
+  function parseLiteral(text) {
+    const t = text.trim();
+
+    if (/^".*"$/.test(t) || /^'.*'$/.test(t)) {
+      try {
+        return JSON.parse(t.startsWith('"') ? t : '"' + t.slice(1, -1).replace(/"/g, '\\"') + '"');
+      } catch {
+        return t.slice(1, -1);
+      }
+    }
+
+    if (/^TRUE$/i.test(t)) return true;
+    if (/^FALSE$/i.test(t)) return false;
+
+    if (/^-?\d+$/.test(t)) return Number(t);
+    if (/^-?\d+\.\d+$/.test(t)) return Number(t);
+
+    return undefined;
+  }
+
+  function replaceFunctionCalls(expr) {
+    /*
+      Parse library calls by balancing parentheses instead of using shallow
+      regular expressions. This supports nested calls such as
+      ROUND(RANDOM() * 6, 0) and SUBSTRING(text, 1, LENGTH(text)).
+      The scanner preserves quoted strings and only rewrites known routines.
+    */
+    const libraryNames = {
+      LENGTH: "FN_LENGTH", LEFT: "FN_LEFT", RIGHT: "FN_RIGHT", MID: "FN_MID",
+      LCASE: "FN_LCASE", UCASE: "FN_UCASE", TO_LOWER: "FN_LCASE", TO_UPPER: "FN_UCASE",
+      SUBSTRING: "FN_SUBSTRING", NUM_TO_STR: "FN_NUM_TO_STR", STR_TO_NUM: "FN_STR_TO_NUM", IS_NUM: "FN_IS_NUM", ASC: "FN_ASC", CHR: "FN_CHR", INT: "FN_INT",
+      ROUND: "FN_ROUND", RANDOM: "FN_RANDOM", RAND: "FN_RAND", DAY: "FN_DAY", MONTH: "FN_MONTH", YEAR: "FN_YEAR", DAYINDEX: "FN_DAYINDEX", SETDATE: "FN_SETDATE", TODAY: "FN_TODAY",
+      DIV: "FN_DIV",
+      MOD: "FN_MOD",
+      EOF: "FN_EOF"
+    };
+
+    function findClosingParen(text, openAt) {
+      let depth = 0;
+      let quote = null;
+      for (let i = openAt; i < text.length; i++) {
+        const c = text[i];
+        if (quote) {
+          if (c === "\\" && i + 1 < text.length) { i++; continue; }
+          if (c === quote) quote = null;
+          continue;
+        }
+        if (c === "'" || c === '"') { quote = c; continue; }
+        if (c === "(") depth++;
+        else if (c === ")") {
+          depth--;
+          if (depth === 0) return i;
+        }
+      }
+      return -1;
+    }
+
+    function transform(text) {
+      let out = "";
+      let i = 0;
+      while (i < text.length) {
+        const c = text[i];
+        if (c === "'" || c === '"') {
+          const quote = c;
+          const start = i++;
+          while (i < text.length) {
+            if (text[i] === "\\" && i + 1 < text.length) { i += 2; continue; }
+            if (text[i++] === quote) break;
+          }
+          out += text.slice(start, i);
+          continue;
+        }
+
+        if (/[A-Za-z_]/.test(c)) {
+          const start = i++;
+          while (i < text.length && /[A-Za-z0-9_]/.test(text[i])) i++;
+          const name = text.slice(start, i);
+          let openAt = i;
+          while (openAt < text.length && /\s/.test(text[openAt])) openAt++;
+          const mapped = libraryNames[name.toUpperCase()];
+
+          if (mapped && text[openAt] === "(") {
+            const closeAt = findClosingParen(text, openAt);
+            if (closeAt >= 0) {
+              const inner = text.slice(openAt + 1, closeAt);
+              const args = inner.trim() ? splitTopLevel(inner, ",") : [];
+              const rewrittenArgs = args.map(arg => transform(arg));
+              out += `${mapped}(${rewrittenArgs.join(",")})`;
+              i = closeAt + 1;
+              continue;
+            }
+          }
+
+          out += name;
+          continue;
+        }
+
+        out += c;
+        i++;
+      }
+      return out;
+    }
+
+    return transform(String(expr));
+  }
+
+  function replaceArrayAccess(expr) {
+    let out = expr;
+
+    /* 2D first */
+    out = out.replace(
+      /\b([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^,\[\]]+)\s*,\s*([^\[\]]+)\s*\]/g,
+      (_, name, a, b) => `FN_GETARRAY("${name}",[${a},${b}])`
+    );
+
+    /* 1D */
+    out = out.replace(
+      /\b([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^\[\]]+)\s*\]/g,
+      (_, name, a) => `FN_GETARRAY("${name}",[${a}])`
+    );
+
+    return out;
+  }
+
+  function convertExpression(expr) {
+    let out = String(expr).trim();
+
+    /*
+      Cambridge 2210 equality uses "=".
+      JavaScript needs "===" for a comparison. Only convert a single "=";
+      leave >=, <=, != and existing == untouched.
+    */
+    out = out.replace(/<>/g, "!=");
+    out = out.replace(/(?<![<>=!])=(?!=)/g, "===");
+    out = out.replace(/\^/g, "**");
+
+    out = out.replace(/\bAND\b/gi, "&&");
+    out = out.replace(/\bOR\b/gi, "||");
+    out = out.replace(/\bNOT\b/gi, "!");
+
+    out = out.replace(/\bTRUE\b/gi, "true");
+    out = out.replace(/\bFALSE\b/gi, "false");
+
+    out = replaceFunctionCalls(out);
+    out = replaceArrayAccess(out);
+
+    /* Identifiers are resolved through env proxy. */
+    return out;
+  }
+
+  function parsePseudoDate(value){
+    if(value instanceof Date) return value;
+    const m=String(value).match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/);
+    if(!m) throw new Error("Expected DATE in DD/MM/YYYY format.");
+    const d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));
+    if(d.getDate()!=Number(m[1])||d.getMonth()!=Number(m[2])-1||d.getFullYear()!=Number(m[3])) throw new Error("Invalid date.");
+    return d;
+  }
+  function formatPseudoDate(d){return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();}
+  function datePart(value,part){const d=parsePseudoDate(value);return part===0?d.getDate():part===1?d.getMonth()+1:d.getFullYear();}
+
+  function makeProxy(env, arrayAccessor) {
+    const local = {
+      FN_LENGTH: x => {
+        /* Cambridge LENGTH(string) plus a convenient array-length extension.
+           The structural check is deliberately tolerant of arrays created in
+           another execution realm, where instanceof may be false. */
+        if (isPArrayValue(x)) return x.length();
+        if (Array.isArray(x)) return x.length;
+        if (typeof x === "string") return Array.from(x).length;
+        /* Never count the characters in a JavaScript object description
+           ("[object Object]"). Reject unsupported types clearly instead. */
+        throw new Error("LENGTH expects a STRING, CHAR, or declared ARRAY.");
+      },
+      FN_LEFT: (x,n) => String(x).slice(0,Math.max(0,Number(n))),
+      FN_RIGHT: (x,n) => String(x).slice(-Math.max(0,Number(n))),
+      FN_MID: (x,start,n) => String(x).slice(Math.max(0,Number(start)-1),Math.max(0,Number(start)-1)+Math.max(0,Number(n))),
+      FN_LCASE: x => String(x).toLowerCase(),
+      FN_UCASE: x => String(x).toUpperCase(),
+      FN_SUBSTRING: (x, start, length) => {
+        const s = String(x);
+        return s.substring(Number(start) - 1, Number(start) - 1 + Number(length));
+      },
+      FN_ROUND: (x, places) => {
+        const p = Number(places);
+        const factor = 10 ** p;
+        return Math.round(Number(x) * factor) / factor;
+      },
+      FN_RANDOM: () => Math.random(),
+      FN_RAND: x => Math.random()*Number(x),
+      FN_NUM_TO_STR: x => String(x),
+      FN_STR_TO_NUM: x => { const n=Number(String(x)); if(!Number.isFinite(n)) throw new Error("STR_TO_NUM requires a numeric string."); return n; },
+      FN_IS_NUM: x => String(x).trim()!=="" && Number.isFinite(Number(x)),
+      FN_ASC: x => { if(String(x).length!==1) throw new Error("ASC expects one CHAR."); return String(x).charCodeAt(0); },
+      FN_CHR: x => String.fromCharCode(Number(x)),
+      FN_INT: x => Math.trunc(Number(x)),
+      FN_DAY: x => datePart(x,0), FN_MONTH: x => datePart(x,1), FN_YEAR: x => datePart(x,2),
+      FN_DAYINDEX: x => { const d=parsePseudoDate(x); return ((d.getDay()+1)); },
+      FN_SETDATE: (d,m,y) => { const dt=new Date(Number(y),Number(m)-1,Number(d)); if(dt.getDate()!==Number(d)||dt.getMonth()!==Number(m)-1||dt.getFullYear()!==Number(y)) throw new Error("SETDATE invalid date."); return formatPseudoDate(dt); },
+      FN_TODAY: () => formatPseudoDate(new Date()),
+      FN_DIV: (a,b) => {
+        if (Number(b) === 0) throw new Error("DIV by zero.");
+        return Math.trunc(Number(a) / Number(b));
+      },
+      FN_MOD: (a,b) => {
+        if (Number(b) === 0) throw new Error("MOD by zero.");
+        return Number(a) % Number(b);
+      },
+      FN_EOF: filename => {
+        const name = fileDisplayName(filename);
+        const handle = openFiles[name];
+        if (!handle || handle.mode !== "READ") {
+          throw new Error(`EOF("${name}") requires a file opened FOR READ.`);
+        }
+        return handle.readIndex >= handle.lines.length;
+      },
+      FN_GETARRAY: (name, indices) => arrayAccessor(name, indices)
+    };
+
+    return new Proxy(local, {
+      has(target, prop) {
+        return true;
+      },
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        if (typeof prop === "symbol") return undefined;
+        return env.get(String(prop));
+      },
+      set(target, prop, value) {
+        env.set(String(prop), value, 0, true);
+        return true;
+      }
+    });
+  }
+
+  function validateExpressionIdentifiers(expr, env, lineNo) {
+    /* Remove quoted strings before scanning identifiers so words inside
+       messages are never treated as variable names. */
+    const withoutStrings = String(expr).replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, " ");
+    const words = (withoutStrings.match(/\b[A-Za-z][A-Za-z0-9]*\b/g) || []).filter(word => {
+      const occurrences = new RegExp('\\b' + word + '\\b', 'g');
+      // Record field identifiers following a dot are properties, not environment variables.
+      return !new RegExp('\\.\\s*' + word + '\\b', 'i').test(withoutStrings);
+    });
+
+    const ignored = new Set([
+      "AND", "OR", "NOT", "TRUE", "FALSE", "DIV", "MOD",
+      "LENGTH","LEFT","RIGHT","MID","LCASE","UCASE","TO_UPPER","TO_LOWER","SUBSTRING","NUM_TO_STR","STR_TO_NUM","IS_NUM","ASC","CHR","INT","ROUND","RANDOM","RAND","DAY","MONTH","YEAR","DAYINDEX","SETDATE","TODAY","EOF"
+    ]);
+
+    for (const word of words) {
+      const upper = word.toUpperCase();
+      if (ignored.has(upper)) continue;
+      if (functions[upper.toLowerCase()]) continue;
+      if (!env.has(word)) {
+        throw new PseudoRuntimeError(`Unknown identifier: ${word}`, lineNo);
+      }
+    }
+  }
+
+  function evalExpr(expr, env, lineNo) {
+    const literal = parseLiteral(expr);
+    if (literal !== undefined) return literal;
+
+    validateExpressionIdentifiers(expr, env, lineNo);
+
+    const converted = convertExpression(expr);
+
+    try {
+      const proxy = makeProxy(env, (name, indices) => {
+        const arr = env.get(name);
+        if (!(arr instanceof PArray)) {
+          throw new Error(`"${name}" is not an array.`);
+        }
+        return arr.get(indices);
+      });
+
+      return Function("env", `with(env){ return (${converted}); }`)(proxy);
+    } catch (e) {
+      if (e instanceof PseudoRuntimeError) throw e;
+      throw new PseudoRuntimeError(`Cannot evaluate expression "${expr}": ${e.message}`, lineNo);
+    }
+  }
+
+  function declaredType(env, name) {
+    const key = env.key(name);
+
+    if (Object.prototype.hasOwnProperty.call(env.types, key)) {
+      return env.types[key];
+    }
+
+    if (env.parent && Object.prototype.hasOwnProperty.call(env.parent.types, key)) {
+      return env.parent.types[key];
+    }
+
+    return null;
+  }
+
+  function coerceValueForType(value, expectedType, target, lineNo) {
+    const type = String(expectedType || "").toUpperCase();
+
+    if (!type || type === "ARRAY") return value;
+
+    if (type === "INTEGER" && (typeof value !== "number" || !Number.isInteger(value))) {
+      throw new PseudoRuntimeError(`Type error: "${target}" expects INTEGER.`, lineNo);
+    }
+
+    if (type === "REAL" && (typeof value !== "number" || Number.isNaN(value))) {
+      throw new PseudoRuntimeError(`Type error: "${target}" expects REAL.`, lineNo);
+    }
+
+    if (type === "BOOLEAN" && typeof value !== "boolean") {
+      throw new PseudoRuntimeError(`Type error: "${target}" expects BOOLEAN.`, lineNo);
+    }
+
+    if (type === "CHAR" && (typeof value !== "string" || [...value].length !== 1)) {
+      throw new PseudoRuntimeError(`Type error: "${target}" expects CHAR.`, lineNo);
+    }
+
+    if (type === "STRING" && typeof value !== "string") {
+      throw new PseudoRuntimeError(`Type error: "${target}" expects STRING.`, lineNo);
+    }
+
+    return value;
+  }
+
+  function setTarget(target, value, env, lineNo) {
+    const t = target.trim();
+
+    let arrayFieldMatch = t.match(/^([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^\]]+)\s*\]\s*\.\s*([A-Za-z][A-Za-z0-9]*)$/);
+    if (arrayFieldMatch) {
+      const arr = env.get(arrayFieldMatch[1]);
+      if (!(arr instanceof PArray) || !arr.recordDef) throw new PseudoRuntimeError(`"${arrayFieldMatch[1]}" is not an array of records.`, lineNo);
+      const index = evalExpr(arrayFieldMatch[2], env, lineNo);
+      const record = arr.get([index]);
+      const fieldKey = Object.keys(record).find(k => k.toLowerCase() === arrayFieldMatch[3].toLowerCase());
+      const fieldDef = arr.recordDef.fields.find(f => f.name.toLowerCase() === arrayFieldMatch[3].toLowerCase());
+      if (!fieldDef || !fieldKey) throw new PseudoRuntimeError(`Unknown record field: ${arrayFieldMatch[3]}`, lineNo);
+      record[fieldKey] = coerceValueForType(value, fieldDef.type, t, lineNo);
+      return;
+    }
+
+    let fieldMatch = t.match(/^([A-Za-z][A-Za-z0-9]*)\.([A-Za-z][A-Za-z0-9]*)$/);
+    if (fieldMatch) {
+      if (!env.has(fieldMatch[1])) throw new PseudoRuntimeError(`Unknown identifier: ${fieldMatch[1]}`, lineNo);
+      const record = env.get(fieldMatch[1]);
+      if (!record || typeof record !== 'object' || record instanceof PArray) throw new PseudoRuntimeError(`"${fieldMatch[1]}" is not a record.`, lineNo);
+      const fieldKey = Object.keys(record).find(k => k.toLowerCase() === fieldMatch[2].toLowerCase());
+      if (!fieldKey) throw new PseudoRuntimeError(`Unknown record field: ${fieldMatch[2]}`, lineNo);
+      const recordType = declaredType(env, fieldMatch[1]);
+      const recordDef = recordType && env.recordDefs[env.key(recordType)];
+      const fieldDef = recordDef && recordDef.fields.find(f => f.name.toLowerCase() === fieldMatch[2].toLowerCase());
+      record[fieldKey] = fieldDef ? coerceValueForType(value, fieldDef.type, target, lineNo) : value;
+      return;
+    }
+
+    let m = t.match(/^([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^,\[\]]+)\s*,\s*([^\[\]]+)\s*\]$/);
+    if (m) {
+      const arr = env.get(m[1]);
+      if (!(arr instanceof PArray)) {
+        throw new PseudoRuntimeError(`"${m[1]}" is not a 2D array.`, lineNo);
+      }
+
+      const i = evalExpr(m[2], env, lineNo);
+      const j = evalExpr(m[3], env, lineNo);
+      const typed = coerceValueForType(value, arr.type, target, lineNo);
+      arr.set([i, j], typed);
+      return;
+    }
+
+    m = t.match(/^([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^\[\]]+)\s*\]$/);
+    if (m) {
+      const arr = env.get(m[1]);
+      if (!(arr instanceof PArray)) {
+        throw new PseudoRuntimeError(`"${m[1]}" is not an array.`, lineNo);
+      }
+
+      const i = evalExpr(m[2], env, lineNo);
+      const typed = coerceValueForType(value, arr.type, target, lineNo);
+      arr.set([i], typed);
+      return;
+    }
+
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(t)) {
+      throw new PseudoRuntimeError(`Invalid assignment target "${target}".`, lineNo);
+    }
+
+    if (!env.has(t)) {
+      throw new PseudoRuntimeError(`Unknown identifier: ${t}`, lineNo);
+    }
+
+    /*
+      Whole-array initialisation:
+        DECLARE num : ARRAY[1:5] OF INTEGER
+        num <- [5, 9, 7, 8, 9]
+
+      Do not replace the PArray object with a normal JavaScript array.
+      Copy the values into the declared array, respecting its lower bounds,
+      upper bounds, dimensions, and declared element type.
+    */
+    const currentValue = env.get(t);
+
+    if (currentValue instanceof PArray) {
+      if (!Array.isArray(value)) {
+        throw new PseudoRuntimeError(
+          `Cannot assign a scalar to array "${t}". Assign values to its elements or use an array literal.`,
+          lineNo
+        );
+      }
+
+      if (currentValue.bounds.length === 1) {
+        const lower = currentValue.bounds[0][0];
+        const upper = currentValue.bounds[0][1];
+        const expectedLength = upper - lower + 1;
+
+        if (value.length !== expectedLength) {
+          throw new PseudoRuntimeError(
+            `Array "${t}" expects ${expectedLength} value(s), but received ${value.length}.`,
+            lineNo
+          );
+        }
+
+        for (let offset = 0; offset < expectedLength; offset++) {
+          const index = lower + offset;
+          const typedItem = coerceValueForType(
+            value[offset],
+            currentValue.type,
+            `${t}[${index}]`,
+            lineNo
+          );
+          currentValue.set([index], typedItem);
+        }
+        return;
+      }
+
+      if (currentValue.bounds.length === 2) {
+        const rowLower = currentValue.bounds[0][0];
+        const rowUpper = currentValue.bounds[0][1];
+        const colLower = currentValue.bounds[1][0];
+        const colUpper = currentValue.bounds[1][1];
+        const expectedRows = rowUpper - rowLower + 1;
+        const expectedCols = colUpper - colLower + 1;
+
+        if (
+          value.length !== expectedRows ||
+          !value.every(row => Array.isArray(row) && row.length === expectedCols)
+        ) {
+          throw new PseudoRuntimeError(
+            `Array "${t}" expects ${expectedRows} row(s), each containing ${expectedCols} value(s).`,
+            lineNo
+          );
+        }
+
+        for (let r = 0; r < expectedRows; r++) {
+          for (let c = 0; c < expectedCols; c++) {
+            const rowIndex = rowLower + r;
+            const colIndex = colLower + c;
+            const typedItem = coerceValueForType(
+              value[r][c],
+              currentValue.type,
+              `${t}[${rowIndex},${colIndex}]`,
+              lineNo
+            );
+            currentValue.set([rowIndex, colIndex], typedItem);
+          }
+        }
+        return;
+      }
+
+      throw new PseudoRuntimeError(
+        `Unsupported array dimensions for "${t}".`,
+        lineNo
+      );
+    }
+
+    if (Array.isArray(value)) {
+      throw new PseudoRuntimeError(
+        `Cannot assign an array literal to non-array variable "${t}".`,
+        lineNo
+      );
+    }
+
+    const expected = declaredType(env, t);
+    const typed = (expected && env.recordDefs[env.key(expected)] && value && typeof value === 'object')
+      ? Object.assign(Object.create(null), value)
+      : coerceValueForType(value, expected, target, lineNo);
+    env.set(t, typed, lineNo, true);
+  }
+
+  function declareArray(rest, env, lineNo) {
+    const custom1 = rest.match(/^([A-Za-z][A-Za-z0-9]*)\s*:\s*ARRAY\s*\[\s*(-?\d+)\s*:\s*(-?\d+)\s*\]\s+OF\s+([A-Za-z][A-Za-z0-9]*)$/i);
+    if (custom1) {
+      const elementType = custom1[4].toUpperCase();
+      const isRecord = !!env.recordDefs[env.key(custom1[4])];
+      if (!isRecord && !/^(INTEGER|REAL|CHAR|STRING|BOOLEAN|DATE)$/i.test(elementType))
+        throw new PseudoRuntimeError(`Unknown array element type: ${custom1[4]}`, lineNo);
+      const arr = new PArray([[Number(custom1[2]), Number(custom1[3])]], elementType);
+      if (isRecord) arr.recordDef = env.recordDefs[env.key(custom1[4])];
+      env.values[env.key(custom1[1])] = arr;
+      env.types[env.key(custom1[1])] = "ARRAY";
+      return;
+    }
+
+    const m1 = rest.match(/^([A-Za-z][A-Za-z0-9]*)\s*:\s*ARRAY\s*\[\s*(-?\d+)\s*:\s*(-?\d+)\s*\]\s+OF\s+(INTEGER|REAL|CHAR|STRING|BOOLEAN|DATE)$/i);
+    if (m1) {
+      env.values[env.key(m1[1])] = new PArray([[Number(m1[2]), Number(m1[3])]], m1[4]);
+      env.types[env.key(m1[1])] = "ARRAY";
+      return;
+    }
+
+    const m2 = rest.match(/^([A-Za-z][A-Za-z0-9]*)\s*:\s*ARRAY\s*\[\s*(-?\d+)\s*:\s*(-?\d+)\s*,\s*(-?\d+)\s*:\s*(-?\d+)\s*\]\s+OF\s+(INTEGER|REAL|CHAR|STRING|BOOLEAN|DATE)$/i);
+    if (m2) {
+      env.values[env.key(m2[1])] = new PArray([[Number(m2[2]), Number(m2[3])],[Number(m2[4]), Number(m2[5])]], m2[6]);
+      env.types[env.key(m2[1])] = "ARRAY";
+      return;
+    }
+    throw new PseudoRuntimeError(`Invalid ARRAY declaration: ${rest}`, lineNo);
+  }
+
+  function parseDeclaration(line, env, lineNo) {
+    const rest = line.replace(/^DECLARE\s+/i, "").trim();
+
+    if (/\bARRAY\s*\[/i.test(rest)) {
+      declareArray(rest, env, lineNo);
+      return;
+    }
+    const custom = rest.match(/^([A-Za-z][A-Za-z0-9]*(?:\s*,\s*[A-Za-z][A-Za-z0-9]*)*)\s*:\s*([A-Za-z][A-Za-z0-9]*)$/);
+    if (custom && env.recordDefs[env.key(custom[2])]) {
+      const typeName = custom[2];
+      const definition = env.recordDefs[env.key(typeName)];
+      for (const name of custom[1].split(',').map(x => x.trim())) {
+        if (env.hasLocal(name)) throw new PseudoRuntimeError(`Identifier "${name}" already declared.`, lineNo);
+        const instance = Object.create(null);
+        definition.fields.forEach(field => instance[field.name] = defaultValue(field.type));
+        env.values[env.key(name)] = instance;
+        env.types[env.key(name)] = typeName.toUpperCase();
+      }
+      return;
+    }
+
+    /*
+      Cambridge-style declarations can declare several identifiers of the
+      same type on one line, for example:
+        DECLARE Name, Name2 : STRING
+        DECLARE A, B, C : INTEGER
+    */
+    const m = rest.match(
+      /^([A-Za-z][A-Za-z0-9]*(?:\s*,\s*[A-Za-z][A-Za-z0-9]*)*)\s*:\s*(INTEGER|REAL|CHAR|STRING|BOOLEAN)$/i
+    );
+
+    if (!m) {
+      throw new PseudoRuntimeError(`Invalid DECLARE statement: ${line}`, lineNo);
+    }
+
+    const names = m[1]
+      .split(",")
+      .map(name => name.trim())
+      .filter(Boolean);
+
+    const type = m[2].toUpperCase();
+
+    for (const name of names) {
+      env.declare(name, type, lineNo);
+    }
+  }
+
+  function parseConstant(line, env, lineNo) {
+    const body = line.replace(/^CONSTANT\s+/i, "").trim();
+    const p = findTopLevelAssignment(body);
+
+    if (p < 0) {
+      throw new PseudoRuntimeError(`CONSTANT requires "<-": ${line}`, lineNo);
+    }
+
+    const name = body.slice(0, p).trim();
+    const expr = body.slice(p + 2).trim();
+    const value = parseLiteral(expr);
+
+    if (value === undefined) {
+      throw new PseudoRuntimeError("CONSTANT values must be literals.", lineNo);
+    }
+
+    env.constant(name, value, lineNo);
+  }
+
+  async function outputLine(line, env, lineNo) {
+    const body = line.replace(/^OUTPUT\s+/i, "");
+    const parts = splitTopLevel(body, ",");
+    const values = [];
+
+    for (const part of parts) {
+      values.push(await evalExpressionAsync(part, env, lineNo));
+    }
+
+    writeOutput(values.map(v => {
+      if (v === null || v === undefined) return "";
+      if (isPArrayValue(v)) return v.toDisplayString();
+      if (v === true) return "TRUE";
+      if (v === false) return "FALSE";
+      if (typeof v === "object") return traceFormatValue(v);
+      return String(v);
+    }).join(""));
+  }
+
+  function getTargetType(target, env, lineNo) {
+    const t = target.trim();
+    let m = t.match(/^([A-Za-z][A-Za-z0-9]*)$/);
+
+    if (m) {
+      if (!env.has(m[1])) {
+        throw new PseudoRuntimeError(`Unknown identifier: ${m[1]}`, lineNo);
+      }
+      const key = env.key(m[1]);
+      if (Object.prototype.hasOwnProperty.call(env.types, key)) {
+        return env.types[key];
+      }
+      if (env.parent && Object.prototype.hasOwnProperty.call(env.parent.types, key)) {
+        return env.parent.types[key];
+      }
+      return null;
+    }
+
+    m = t.match(/^([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^\[\]]+)\s*\]$/);
+    if (m) {
+      if (!env.has(m[1])) {
+        throw new PseudoRuntimeError(`Unknown identifier: ${m[1]}`, lineNo);
+      }
+      const arr = env.get(m[1]);
+      if (!(arr instanceof PArray)) {
+        throw new PseudoRuntimeError(`"${m[1]}" is not an array.`, lineNo);
+      }
+      const index = evalExpr(m[2], env, lineNo);
+      arr.normalizeIndex(index, 0);
+      return arr.type;
+    }
+
+    m = t.match(/^([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^,\[\]]+)\s*,\s*([^\[\]]+)\s*\]$/);
+    if (m) {
+      if (!env.has(m[1])) {
+        throw new PseudoRuntimeError(`Unknown identifier: ${m[1]}`, lineNo);
+      }
+      const arr = env.get(m[1]);
+      if (!(arr instanceof PArray)) {
+        throw new PseudoRuntimeError(`"${m[1]}" is not an array.`, lineNo);
+      }
+      arr.normalizeIndex(evalExpr(m[2], env, lineNo), 0);
+      arr.normalizeIndex(evalExpr(m[3], env, lineNo), 1);
+      return arr.type;
+    }
+
+    throw new PseudoRuntimeError(`Invalid INPUT target "${target}".`, lineNo);
+  }
+
+  function convertInputValue(valueText, type, target, lineNo) {
+    const raw = valueText.trim();
+
+    switch (String(type || "STRING").toUpperCase()) {
+      case "INTEGER":
+        if (raw === "" || !/^[-+]?\d+$/.test(raw)) {
+          throw new PseudoRuntimeError(`Expected INTEGER for "${target}".`, lineNo);
+        }
+        return Number(raw);
+
+      case "REAL":
+        if (raw === "" || Number.isNaN(Number(raw))) {
+          throw new PseudoRuntimeError(`Expected REAL for "${target}".`, lineNo);
+        }
+        return Number(raw);
+
+      case "BOOLEAN":
+        if (/^TRUE$/i.test(raw)) return true;
+        if (/^FALSE$/i.test(raw)) return false;
+        throw new PseudoRuntimeError(`Expected TRUE or FALSE for "${target}".`, lineNo);
+
+      case "CHAR":
+        if ([...valueText].length !== 1) {
+          throw new PseudoRuntimeError(`Expected one character for "${target}".`, lineNo);
+        }
+        return valueText;
+
+      case "STRING":
+      default:
+        return valueText;
+    }
+  }
+
+  async function inputInto(target, env, lineNo) {
+    /*
+      INPUT respects the declared type of scalar variables and ARRAY elements.
+      This prevents numeric ARRAY INPUT values from becoming strings.
+    */
+    const type = getTargetType(target, env, lineNo);
+    const valueText = await requestInput("");
+    const value = convertInputValue(valueText, type, target, lineNo);
+    setTarget(target, value, env, lineNo);
+  }
+
+  async function requestInput(prompt) {
+    return new Promise(resolve => {
+      const wrapper = document.createElement("div");
+      if (prompt) wrapper.appendChild(document.createTextNode(prompt));
+
+      const input = document.createElement("input");
+      input.className = "console-input";
+      input.type = "text";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+
+      wrapper.appendChild(input);
+      output.appendChild(wrapper);
+      output.scrollTop = output.scrollHeight;
+      input.focus();
+
+      function finish() {
+        const v = input.value;
+        const echo = document.createElement("div");
+        echo.textContent = v;
+        wrapper.appendChild(echo);
+        input.remove();
+        resolve(v);
+      }
+
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          finish();
+        }
+      });
+    });
+  }
+
+  function writeOutput(text) {
+    output.appendChild(document.createTextNode(text + "\n"));
+    output.scrollTop = output.scrollHeight;
+  }
+
+  function findMatching(lines, startIndex, openWords, closeWord) {
+    let depth = 0;
+
+    for (let i = startIndex; i < lines.length; i++) {
+      const line = trimComment(lines[i]).trim().toUpperCase();
+      if (!line) continue;
+
+      for (const w of openWords) {
+        if (new RegExp("^" + w + "\\b").test(line)) depth++;
+      }
+
+      if (new RegExp("^" + closeWord + "\\b").test(line)) {
+        depth--;
+        if (depth === 0) return i;
+      }
+    }
+
+    return -1;
+  }
+
+  function findIfStructure(lines, startIndex) {
+    let depth = 0;
+    let elseIndex = -1;
+    let endIndex = -1;
+
+    for (let i = startIndex; i < lines.length; i++) {
+      const line = trimComment(lines[i]).trim().toUpperCase();
+      if (!line) continue;
+
+      if (/^IF\b/.test(line)) depth++;
+      if (/^ENDIF\b/.test(line)) {
+        depth--;
+        if (depth === 0) {
+          endIndex = i;
+          break;
+        }
+      } else if (depth === 1 && /^ELSE\b/.test(line)) {
+        elseIndex = i;
+      }
+    }
+
+    return { elseIndex, endIndex };
+  }
+
+  function findCaseStructure(lines, startIndex) {
+    let depth = 0;
+    let end = -1;
+
+    for (let i = startIndex; i < lines.length; i++) {
+      const line = trimComment(lines[i]).trim().toUpperCase();
+      if (/^CASE\b/.test(line)) depth++;
+      if (/^ENDCASE\b/.test(line)) {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+
+    return end;
+  }
+
+  function findForStructure(lines, startIndex) {
+    let depth = 0;
+    let end = -1;
+
+    for (let i = startIndex; i < lines.length; i++) {
+      const line = trimComment(lines[i]).trim().toUpperCase();
+      if (/^FOR\b/.test(line)) depth++;
+      if (/^NEXT\b/.test(line)) {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+
+    return end;
+  }
+
+  function findWhileStructure(lines, startIndex) {
+    let depth = 0;
+    for (let i = startIndex; i < lines.length; i++) {
+      const line = trimComment(lines[i]).trim().toUpperCase();
+      if (/^WHILE\b/.test(line)) depth++;
+      if (/^ENDWHILE\b/.test(line)) {
+        depth--;
+        if (depth === 0) return i;
+      }
+    }
+    return -1;
+  }
+
+  function findRepeatStructure(lines, startIndex) {
+    for (let i = startIndex + 1; i < lines.length; i++) {
+      const line = trimComment(lines[i]).trim();
+      if (/^UNTIL\b/i.test(line)) return i;
+    }
+    return -1;
+  }
+
+  function parseProcSignature(line, kind) {
+    const re = kind === "PROCEDURE"
+      ? /^PROCEDURE\s+([A-Za-z][A-Za-z0-9]*)(?:\s*\((.*?)\))?$/i
+      : /^FUNCTION\s+([A-Za-z][A-Za-z0-9]*)(?:\s*\((.*?)\))?\s+RETURNS\s+(INTEGER|REAL|CHAR|STRING|BOOLEAN)$/i;
+
+    const m = line.match(re);
+    if (!m) return null;
+
+    let params = [];
+    if (m[2]) {
+      params = splitTopLevel(m[2], ",").map(p => {
+        const pm = p.match(/^([A-Za-z][A-Za-z0-9]*)\s*:\s*(INTEGER|REAL|CHAR|STRING|BOOLEAN)$/i);
+        if (!pm) throw new Error("Invalid parameter declaration: " + p);
+        return { name: pm[1], type: pm[2].toUpperCase() };
+      });
+    }
+
+    return {
+      name: m[1],
+      params,
+      returns: kind === "FUNCTION" ? m[3].toUpperCase() : null
+    };
+  }
+
+  function collectDefinitions(lines) {
+    Object.keys(procedures).forEach(k => delete procedures[k]);
+    Object.keys(functions).forEach(k => delete functions[k]);
+
+    const main = [];
+    for (let i = 0; i < lines.length; i++) {
+      const clean = trimComment(lines[i]).trim();
+      if (!clean) {
+        main.push(lines[i]);
+        continue;
+      }
+
+      let kind = null;
+      if (/^PROCEDURE\b/i.test(clean)) kind = "PROCEDURE";
+      else if (/^FUNCTION\b/i.test(clean)) kind = "FUNCTION";
+
+      if (!kind) {
+        main.push(lines[i]);
+        continue;
+      }
+
+      const sig = parseProcSignature(clean, kind);
+      if (!sig) {
+        throw new PseudoRuntimeError(`Invalid ${kind} definition.`, i + 1);
+      }
+
+      const endWord = kind === "PROCEDURE" ? "ENDPROCEDURE" : "ENDFUNCTION";
+      let j = i + 1;
+      const body = [];
+
+      for (; j < lines.length; j++) {
+        const l = trimComment(lines[j]).trim();
+        if (new RegExp("^" + endWord + "\\b", "i").test(l)) break;
+        body.push({ text: lines[j], lineNo: j + 1 });
+      }
+
+      if (j >= lines.length) {
+        throw new PseudoRuntimeError(`Missing ${endWord}.`, i + 1);
+      }
+
+      const key = sig.name.toLowerCase();
+      if (kind === "PROCEDURE") {
+        procedures[key] = { ...sig, body };
+      } else {
+        functions[key] = { ...sig, body };
+      }
+
+      i = j;
+    }
+
+    return main.map((text, idx) => ({ text, lineNo: idx + 1 }));
+  }
+
+  async function executeProcedure(name, args, callerEnv, lineNo) {
+    const def = procedures[name.toLowerCase()];
+    if (!def) throw new PseudoRuntimeError(`Unknown PROCEDURE "${name}".`, lineNo);
+
+    if (args.length !== def.params.length) {
+      throw new PseudoRuntimeError(
+        `PROCEDURE "${def.name}" expects ${def.params.length} parameter(s).`,
+        lineNo
+      );
+    }
+
+    const local = new Env(callerEnv);
+
+    def.params.forEach((p, i) => {
+      local.declare(p.name, p.type, lineNo);
+      local.set(p.name, args[i], lineNo, false);
+    });
+
+    await executeBlock(def.body, local);
+  }
+
+  async function executeFunction(name, args, callerEnv, lineNo) {
+    const def = functions[name.toLowerCase()];
+    if (!def) throw new PseudoRuntimeError(`Unknown FUNCTION "${name}".`, lineNo);
+
+    if (args.length !== def.params.length) {
+      throw new PseudoRuntimeError(
+        `FUNCTION "${def.name}" expects ${def.params.length} parameter(s).`,
+        lineNo
+      );
+    }
+
+    const local = new Env(callerEnv);
+
+    def.params.forEach((p, i) => {
+      local.declare(p.name, p.type, lineNo);
+      local.set(p.name, args[i], lineNo, false);
+    });
+
+    try {
+      await executeBlock(def.body, local);
+    } catch (signal) {
+      if (signal && signal.__return) return signal.value;
+      throw signal;
+    }
+
+    throw new PseudoRuntimeError(`FUNCTION "${def.name}" ended without RETURN.`, lineNo);
+  }
+
+  async function parseCall(line, env, lineNo) {
+    const m = line.match(/^CALL\s+([A-Za-z][A-Za-z0-9]*)(?:\s*\((.*)\))?$/i);
+    if (!m) throw new PseudoRuntimeError(`Invalid CALL statement: ${line}`, lineNo);
+
+    const args = m[2]
+      ? await Promise.all(splitTopLevel(m[2], ",").map(x => evalExpressionAsync(x, env, lineNo)))
+      : [];
+
+    return executeProcedure(m[1], args, env, lineNo);
+  }
+
+  function evaluateFunctionCallsInExpression(expr, env, lineNo) {
+    const m = String(expr).match(/\b([A-Za-z][A-Za-z0-9]*)\s*\(([^()]*)\)/);
+    if (!m) return null;
+
+    const fname = m[1];
+    const key = fname.toLowerCase();
+
+    if (!functions[key]) return null;
+
+    const args = m[2].trim()
+      ? splitTopLevel(m[2], ",").map(x => evalExpr(x, env, lineNo))
+      : [];
+
+    return {
+      functionName: fname,
+      args,
+      prefix: String(expr).slice(0, m.index),
+      suffix: String(expr).slice(m.index + m[0].length)
+    };
+  }
+
+  async function evalExpressionAsync(expr, env, lineNo) {
+    let working = String(expr).trim();
+
+    /* Resolve user-defined functions first. Built-in functions such as
+       LENGTH(), ROUND(), etc. remain handled by evalExpr(). */
+    let safety = 0;
+    while (safety++ < 50) {
+      const fnCall = evaluateFunctionCallsInExpression(working, env, lineNo);
+      if (!fnCall) break;
+
+      const value = await executeFunction(
+        fnCall.functionName,
+        fnCall.args,
+        env,
+        lineNo
+      );
+
+      working = fnCall.prefix + JSON.stringify(value) + fnCall.suffix;
+    }
+
+    return evalExpr(working, env, lineNo);
+  }
+
+  function parseFor(line, env, lineNo) {
+    const m = line.match(/^FOR\s+([A-Za-z][A-Za-z0-9]*)\s*<-\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i);
+    if (!m) throw new PseudoRuntimeError(`Invalid FOR statement: ${line}`, lineNo);
+
+    return {
+      identifier: m[1],
+      start: m[2],
+      end: m[3],
+      step: m[4] || "1"
+    };
+  }
+
+  function fileTargetType(target, env, lineNo) {
+    const t = target.trim();
+    let m = t.match(/^([A-Za-z][A-Za-z0-9]*)$/);
+
+    if (m) {
+      if (!env.has(m[1])) {
+        throw new PseudoRuntimeError(`Unknown identifier: ${m[1]}`, lineNo);
+      }
+      const value = env.get(m[1]);
+      if (value instanceof PArray) {
+        throw new PseudoRuntimeError(
+          `READFILE target "${t}" must be an array element, not the whole array.`,
+          lineNo
+        );
+      }
+      return declaredType(env, m[1]) || "STRING";
+    }
+
+    m = t.match(/^([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^,\[\]]+)\s*,\s*([^\[\]]+)\s*\]$/);
+    if (m) {
+      const arr = env.get(m[1]);
+      if (!(arr instanceof PArray)) {
+        throw new PseudoRuntimeError(`"${m[1]}" is not a 2D array.`, lineNo);
+      }
+      return arr.type;
+    }
+
+    m = t.match(/^([A-Za-z][A-Za-z0-9]*)\s*\[\s*([^\[\]]+)\s*\]$/);
+    if (m) {
+      const arr = env.get(m[1]);
+      if (!(arr instanceof PArray)) {
+        throw new PseudoRuntimeError(`"${m[1]}" is not an array.`, lineNo);
+      }
+      return arr.type;
+    }
+
+    throw new PseudoRuntimeError(`Invalid READFILE target "${target}".`, lineNo);
+  }
+
+  function decodeFileRecord(record, type, target, lineNo) {
+    const trimmed = String(record).trim();
+
+    switch (String(type || "STRING").toUpperCase()) {
+      case "INTEGER":
+        if (!/^[-+]?\d+$/.test(trimmed)) {
+          throw new PseudoRuntimeError(
+            `Cannot read "${record}" as INTEGER for "${target}".`,
+            lineNo
+          );
+        }
+        return Number(trimmed);
+
+      case "REAL":
+        if (trimmed === "" || !Number.isFinite(Number(trimmed))) {
+          throw new PseudoRuntimeError(
+            `Cannot read "${record}" as REAL for "${target}".`,
+            lineNo
+          );
+        }
+        return Number(trimmed);
+
+      case "BOOLEAN":
+        if (/^TRUE$/i.test(trimmed)) return true;
+        if (/^FALSE$/i.test(trimmed)) return false;
+        throw new PseudoRuntimeError(
+          `Cannot read "${record}" as BOOLEAN for "${target}". Use TRUE or FALSE.`,
+          lineNo
+        );
+
+      case "CHAR":
+        if ([...String(record)].length !== 1) {
+          throw new PseudoRuntimeError(
+            `Cannot read "${record}" as CHAR for "${target}".`,
+            lineNo
+          );
+        }
+        return String(record);
+
+      case "STRING":
+      default:
+        return String(record);
+    }
+  }
+
+
+  /* =========================================================
+     Variable-by-variable execution trace table
+     ========================================================= */
+
+  function traceRememberName(name) {
+    const clean = String(name || "").trim();
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(clean)) return;
+    const key = clean.toLowerCase();
+    if (!traceDisplayNames.has(key)) traceDisplayNames.set(key, clean);
+  }
+
+  function tracePrepare(source) {
+    traceSteps = [];
+    traceColumns = [];
+    traceColumnKeys = new Set();
+    traceDisplayNames = new Map();
+    traceSource = String(source || "");
+    traceTruncated = false;
+
+    traceSource.split(/\r?\n/).forEach(raw => {
+      const line = trimComment(raw).trim();
+      if (!line) return;
+
+      let match = line.match(/^DECLARE\s+(.+?)\s*:\s*(.+)$/i);
+      if (match) {
+        match[1].split(",").forEach(traceRememberName);
+        return;
+      }
+
+      match = line.match(/^CONSTANT\s+([A-Za-z][A-Za-z0-9]*)/i);
+      if (match) traceRememberName(match[1]);
+
+      match = line.match(/^FOR\s+([A-Za-z][A-Za-z0-9]*)\s*(?:<-|←)/i);
+      if (match) traceRememberName(match[1]);
+
+      match = line.match(/^INPUT\s+([A-Za-z][A-Za-z0-9]*)/i);
+      if (match) traceRememberName(match[1]);
+
+      match = line.match(/^([A-Za-z][A-Za-z0-9]*)\s*(?:<-|←)/);
+      if (match) traceRememberName(match[1]);
+
+      match = line.match(/^(?:READFILE\s+.+?,\s*)([A-Za-z][A-Za-z0-9]*)/i);
+      if (match) traceRememberName(match[1]);
+    });
+
+    renderTraceTable();
+  }
+
+  function traceFormatValue(value, seen = new Set()) {
+    if (value === undefined || value === null) return "";
+    if (value === true) return "TRUE";
+    if (value === false) return "FALSE";
+    if (typeof value === "string") return value === "" ? '\"\"' : value;
+    if (typeof value === "number") return String(value);
+    if (isPArrayValue(value)) return value.toDisplayString();
+    if (Array.isArray(value)) return "[" + value.map(v => traceFormatValue(v, seen)).join(", ") + "]";
+    if (typeof value === "object") {
+      if (seen.has(value)) return "<circular>";
+      seen.add(value);
+      const parts = Object.keys(value).map(key => key + ": " + traceFormatValue(value[key], seen));
+      seen.delete(value);
+      return "{" + parts.join(", ") + "}";
+    }
+    return String(value);
+  }
+
+  function traceAddColumn(key, label) {
+    if (traceColumnKeys.has(key)) return;
+    traceColumnKeys.add(key);
+    traceColumns.push({ key, label });
+  }
+
+  function traceRecord(lineNo, statement, env) {
+    if (!traceActive || !env) return;
+
+    if (traceSteps.length >= TRACE_MAX_STEPS) {
+      traceTruncated = true;
+      return;
+    }
+
+    const values = Object.create(null);
+    const scopes = [];
+    let scope = env;
+
+    while (scope) {
+      scopes.push(scope);
+      scope = scope.parent;
+    }
+    scopes.reverse();
+
+    scopes.forEach(current => {
+      Object.keys(current.values || {}).forEach(key => {
+        const value = current.values[key];
+        const display = traceDisplayNames.get(key) || key;
+
+        if (value instanceof PArray) {
+          const dimensions = value.bounds || [];
+          const total = dimensions.reduce((count, bound) => {
+            return count * Math.max(0, bound[1] - bound[0] + 1);
+          }, 1);
+
+          if (total <= 100) {
+            const indexes = [];
+
+            function visitDimension(dimension, path) {
+              if (dimension >= dimensions.length) {
+                indexes.push(path.slice());
+                return;
+              }
+              const [lower, upper] = dimensions[dimension];
+              for (let n = lower; n <= upper; n++) {
+                path.push(n);
+                visitDimension(dimension + 1, path);
+                path.pop();
+              }
+            }
+
+            visitDimension(0, []);
+
+            indexes.forEach(indexesForCell => {
+              const suffix = indexesForCell.length === 1
+                ? `[${indexesForCell[0]}]`
+                : `[${indexesForCell.join(",")}]`;
+              const keyName = `array:${key}:${indexesForCell.join(",")}`;
+              traceAddColumn(keyName, display + suffix);
+
+              try {
+                values[keyName] = traceFormatValue(value.get(indexesForCell));
+              } catch {
+                values[keyName] = "";
+              }
+            });
+          } else {
+            const keyName = `array:${key}:all`;
+            traceAddColumn(keyName, display + " (array)");
+            values[keyName] = `[${total} elements]`;
+          }
+        } else {
+          const keyName = `variable:${key}`;
+          traceAddColumn(keyName, display);
+          values[keyName] = traceFormatValue(value);
+        }
+      });
+    });
+
+    traceSteps.push({
+      step: traceSteps.length + 1,
+      lineNo: Number(lineNo) || "",
+      statement: String(statement || "").trim(),
+      values
+    });
+  }
+
+  function renderTraceTable() {
+    const table = document.getElementById("traceTable");
+    const head = document.getElementById("traceTableHead");
+    const body = document.getElementById("traceTableBody");
+    const empty = document.getElementById("traceTableEmpty");
+    const summary = document.getElementById("traceSummary");
+    if (!table || !head || !body || !empty || !summary) return;
+
+    head.textContent = "";
+    body.textContent = "";
+
+    if (!traceSteps.length) {
+      table.hidden = true;
+      empty.style.display = "grid";
+      summary.textContent = "No trace captured yet.";
+      return;
+    }
+
+    table.hidden = false;
+    empty.style.display = "none";
+
+    const headerRow = document.createElement("tr");
+    [
+      { key: "__step", label: "Step" },
+      { key: "__line", label: "Line" },
+      { key: "__statement", label: "Executed statement" },
+      ...traceColumns
+    ].forEach((column, index) => {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = column.label;
+      if (index === 0) th.className = "trace-step-cell";
+      if (index === 1) th.className = "trace-line-cell";
+      if (index === 2) th.className = "trace-statement-cell";
+      headerRow.appendChild(th);
+    });
+    head.appendChild(headerRow);
+
+    traceSteps.forEach(record => {
+      const row = document.createElement("tr");
+
+      const fixed = [
+        { text: String(record.step), className: "trace-step-cell" },
+        { text: String(record.lineNo), className: "trace-line-cell" },
+        { text: record.statement, className: "trace-statement-cell" }
+      ];
+
+      fixed.forEach(cell => {
+        const td = document.createElement("td");
+        td.textContent = cell.text;
+        td.className = cell.className;
+        row.appendChild(td);
+      });
+
+      traceColumns.forEach(column => {
+        const td = document.createElement("td");
+        td.textContent = Object.prototype.hasOwnProperty.call(record.values, column.key)
+          ? record.values[column.key]
+          : "—";
+        row.appendChild(td);
+      });
+
+      body.appendChild(row);
+    });
+
+    summary.textContent =
+      `${traceSteps.length} executed step(s) • ${traceColumns.length} variable column(s)` +
+      (traceTruncated ? ` • Trace stopped at ${TRACE_MAX_STEPS} rows to protect browser performance` : "");
+  }
+
+  function showTraceTableView() {
+    output.style.display = "none";
+    flowchartWrap.hidden = true;
+    if (filesWrap) filesWrap.style.display = "none";
+
+    const traceWrap = document.getElementById("traceTableWrap");
+    if (traceWrap) {
+      traceWrap.hidden = false;
+      traceWrap.style.display = "flex";
+    }
+
+    outputViewBtn.classList.remove("active");
+    flowchartViewBtn.classList.remove("active");
+    if (filesViewBtn) filesViewBtn.classList.remove("active");
+
+    const traceViewBtn = document.getElementById("traceTableViewBtn");
+    if (traceViewBtn) traceViewBtn.classList.add("active");
+
+    viewerTitle.textContent = "Variable Trace Table";
+    viewerSubtitle.textContent = "Variable values captured after each executed pseudocode step";
+    renderTraceTable();
+  }
+
+  function downloadTraceCsv() {
+    if (!traceSteps.length) {
+      setStatus("Run pseudocode to generate a trace first");
+      return;
+    }
+
+    const columns = [
+      { key: "__step", label: "Step" },
+      { key: "__line", label: "Line" },
+      { key: "__statement", label: "Executed statement" },
+      ...traceColumns
+    ];
+
+    const quoteCsv = value => {
+      const text = String(value ?? "");
+      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+
+    const rows = [columns.map(c => quoteCsv(c.label)).join(",")];
+
+    traceSteps.forEach(record => {
+      rows.push(columns.map(column => {
+        if (column.key === "__step") return quoteCsv(record.step);
+        if (column.key === "__line") return quoteCsv(record.lineNo);
+        if (column.key === "__statement") return quoteCsv(record.statement);
+        return quoteCsv(record.values[column.key] ?? "");
+      }).join(","));
+    });
+
+    const blob = new Blob(["\uFEFF" + rows.join("\r\n")], {
+      type: "text/csv;charset=utf-8"
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const base = (activeTab()?.name || "trace").replace(/\.(pseudo|txt)$/i, "");
+    anchor.href = url;
+    anchor.download = fileNameSafe(base + "_trace_table.csv");
+    document.body.appendChild(anchor);
+    anchor.click();
+
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      anchor.remove();
+    }, 1200);
+
+    setStatus("Trace table downloaded");
+  }
+
+  function clearTraceTable() {
+    traceSteps = [];
+    traceColumns = [];
+    traceColumnKeys = new Set();
+    traceTruncated = false;
+    traceSource = "";
+    renderTraceTable();
+    setStatus("Trace cleared");
+  }
+
+  async function executeBlock(block, env) {
+    for (let pos = 0; pos < block.length; pos++) {
+      const original = block[pos].text;
+      const lineNo = block[pos].lineNo;
+      const line = trimComment(original).trim();
+
+      if (!line) continue;
+
+      if (/^DECLARE\b/i.test(line)) {
+        parseDeclaration(line, env, lineNo);
+        traceRecord(lineNo, line, env);
+        continue;
+      }
+
+      if (/^CONSTANT\b/i.test(line)) {
+        parseConstant(line, env, lineNo);
+        traceRecord(lineNo, line, env);
+        continue;
+      }
+
+      if (/^OUTPUT\b/i.test(line)) {
+        await outputLine(line, env, lineNo);
+        traceRecord(lineNo, line, env);
+        continue;
+      }
+
+      if (/^INPUT\b/i.test(line)) {
+        const target = line.replace(/^INPUT\s+/i, "").trim();
+        await inputInto(target, env, lineNo);
+        traceRecord(lineNo, line, env);
+        continue;
+      }
+
+      if (/^IF\b/i.test(line)) {
+        const structure = findIfStructure(block.map(x => x.text), pos);
+        if (structure.endIndex < 0) {
+          throw new PseudoRuntimeError("Missing ENDIF.", lineNo);
+        }
+
+        let conditionText = line.replace(/^IF\s+/i, "").trim();
+        conditionText = conditionText.replace(/\s+THEN\s*$/i, "");
+
+        if (/^THEN$/i.test(conditionText) || !conditionText) {
+          if (pos + 1 >= block.length) {
+            throw new PseudoRuntimeError("Missing IF condition.", lineNo);
+          }
+          conditionText = trimComment(block[pos + 1].text).trim();
+        }
+
+        const condition = await evalExpressionAsync(conditionText, env, lineNo);
+        traceRecord(lineNo, `${line} → ${condition ? "TRUE" : "FALSE"}`, env);
+
+        if (condition) {
+          const end = structure.elseIndex >= 0 ? structure.elseIndex : structure.endIndex;
+          const sub = block.slice(pos + 1, end);
+          await executeBlock(sub, env);
+        } else if (structure.elseIndex >= 0) {
+          const sub = block.slice(structure.elseIndex + 1, structure.endIndex);
+          await executeBlock(sub, env);
+        }
+
+        pos = structure.endIndex;
+        continue;
+      }
+
+      if (/^CASE\s+OF\b/i.test(line)) {
+        const end = findCaseStructure(block.map(x => x.text), pos);
+        if (end < 0) throw new PseudoRuntimeError("Missing ENDCASE.", lineNo);
+
+        const selectorText = line.replace(/^CASE\s+OF\s+/i, "").trim();
+        const selector = await evalExpressionAsync(selectorText, env, lineNo);
+        let matched = false;
+
+        for (let i = pos + 1; i < end; i++) {
+          const cl = trimComment(block[i].text).trim();
+          if (!cl) continue;
+
+          const otherwise = cl.match(/^OTHERWISE\s+(.*)$/i);
+          if (otherwise) {
+            if (!matched) {
+              await executeCaseStatement(otherwise[1], env, block[i].lineNo);
+              matched = true;
+            }
+            continue;
+          }
+
+          const cm = cl.match(/^(.*?)\s*:\s*(.*)$/);
+          if (!cm) {
+            throw new PseudoRuntimeError(`Invalid CASE clause: ${cl}`, block[i].lineNo);
+          }
+
+          const caseValue = await evalExpressionAsync(cm[1], env, block[i].lineNo);
+
+          if (!matched && caseValue === selector) {
+            await executeCaseStatement(cm[2], env, block[i].lineNo);
+            matched = true;
+          }
+        }
+
+        traceRecord(lineNo, `${line} → ${matched ? "MATCHED" : "NO MATCH"}`, env);
+        pos = end;
+        continue;
+      }
+
+      if (/^FOR\b/i.test(line)) {
+        const end = findForStructure(block.map(x => x.text), pos);
+        if (end < 0) throw new PseudoRuntimeError("Missing NEXT.", lineNo);
+
+        const spec = parseFor(line, env, lineNo);
+        let start = Number(await evalExpressionAsync(spec.start, env, lineNo));
+        const finish = Number(await evalExpressionAsync(spec.end, env, lineNo));
+        let step = Number(await evalExpressionAsync(spec.step, env, lineNo));
+
+        if (!Number.isInteger(start) || !Number.isInteger(finish) || !Number.isInteger(step) || step === 0) {
+          throw new PseudoRuntimeError("FOR bounds and STEP must evaluate to integers; STEP cannot be zero.", lineNo);
+        }
+
+        if (!env.has(spec.identifier)) env.declare(spec.identifier, "INTEGER", lineNo);
+
+        const body = block.slice(pos + 1, end);
+
+        const forward = step > 0;
+        traceRememberName(spec.identifier);
+        for (let value = start; forward ? value <= finish : value >= finish; value += step) {
+          env.set(spec.identifier, value, lineNo, true);
+          traceRecord(lineNo, `${line} [${spec.identifier} = ${value}]`, env);
+          await executeBlock(body, env);
+          traceRecord(block[end].lineNo, trimComment(block[end].text).trim() || `NEXT ${spec.identifier}`, env);
+        }
+
+        pos = end;
+        continue;
+      }
+
+      if (/^REPEAT$/i.test(line)) {
+        const end = findRepeatStructure(block.map(x => x.text), pos);
+        if (end < 0) throw new PseudoRuntimeError("Missing UNTIL.", lineNo);
+
+        const body = block.slice(pos + 1, end);
+        let safety = 0;
+
+        while (true) {
+          await executeBlock(body, env);
+          const untilLine = trimComment(block[end].text).trim();
+          const conditionText = untilLine.replace(/^UNTIL\s+/i, "");
+          const condition = await evalExpressionAsync(conditionText, env, block[end].lineNo);
+          traceRecord(block[end].lineNo, `${untilLine} → ${condition ? "TRUE" : "FALSE"}`, env);
+          if (condition) break;
+          safety++;
+          if (safety > 10000) {
+            throw new PseudoRuntimeError("REPEAT loop exceeded 10,000 iterations.", lineNo);
+          }
+        }
+
+        pos = end;
+        continue;
+      }
+
+      if (/^WHILE\b/i.test(line)) {
+        const end = findWhileStructure(block.map(x => x.text), pos);
+        if (end < 0) throw new PseudoRuntimeError("Missing ENDWHILE.", lineNo);
+
+        let conditionText = line.replace(/^WHILE\s+/i, "").trim();
+        conditionText = conditionText.replace(/\s+DO\s*$/i, "");
+
+        const body = block.slice(pos + 1, end);
+        let safety = 0;
+
+        while (true) {
+          const condition = await evalExpressionAsync(conditionText, env, lineNo);
+          traceRecord(lineNo, `${line} → ${condition ? "TRUE" : "FALSE"}`, env);
+          if (!condition) break;
+
+          await executeBlock(body, env);
+          traceRecord(block[end].lineNo, trimComment(block[end].text).trim() || "ENDWHILE", env);
+          safety++;
+          if (safety > 10000) {
+            throw new PseudoRuntimeError("WHILE loop exceeded 10,000 iterations.", lineNo);
+          }
+        }
+
+        pos = end;
+        continue;
+      }
+
+      if (/^CALL\b/i.test(line)) {
+        await parseCall(line, env, lineNo);
+        traceRecord(lineNo, line, env);
+        continue;
+      }
+
+      if (/^RETURN\b/i.test(line)) {
+        const expression = line.replace(/^RETURN\s+/i, "").trim();
+        const value = await evalExpressionAsync(expression, env, lineNo);
+        traceRecord(lineNo, line, env);
+        throw { __return: true, value };
+      }
+
+      if (/^OPENFILE\b/i.test(line)) {
+        const m = line.match(/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i);
+        if (!m) {
+          throw new PseudoRuntimeError(`Invalid OPENFILE statement: ${line}`, lineNo);
+        }
+
+        const filenameValue = await evalExpressionAsync(m[1], env, lineNo);
+        openRuntimeFile(filenameValue, m[2], lineNo);
+        traceRecord(lineNo, line, env);
+        continue;
+      }
+
+      if (/^READFILE\b/i.test(line)) {
+        const m = line.match(/^READFILE\s+(.+?)\s*,\s*(.+)$/i);
+        if (!m) {
+          throw new PseudoRuntimeError(`Invalid READFILE statement: ${line}`, lineNo);
+        }
+
+        const filename = fileDisplayName(
+          await evalExpressionAsync(m[1], env, lineNo)
+        );
+
+        const vf = openFiles[filename];
+
+        if (!vf) {
+          throw new PseudoRuntimeError(`File "${filename}" is not open.`, lineNo);
+        }
+
+        if (vf.mode !== "READ") {
+          throw new PseudoRuntimeError(
+            `File "${filename}" is not open for READ.`,
+            lineNo
+          );
+        }
+
+        if (vf.readIndex >= vf.lines.length) {
+          throw new PseudoRuntimeError(
+            `End of file reached while reading "${filename}". Check EOF("${filename}") before READFILE.`,
+            lineNo
+          );
+        }
+
+        const target = m[2].trim();
+        const targetType = fileTargetType(target, env, lineNo);
+        const record = vf.lines[vf.readIndex++];
+        const value = decodeFileRecord(record, targetType, target, lineNo);
+        setTarget(target, value, env, lineNo);
+        traceRecord(lineNo, line, env);
+
+        continue;
+      }
+
+      if (/^WRITEFILE\b/i.test(line)) {
+        const m = line.match(/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i);
+        if (!m) {
+          throw new PseudoRuntimeError(`Invalid WRITEFILE statement: ${line}`, lineNo);
+        }
+
+        const filename = fileDisplayName(
+          await evalExpressionAsync(m[1], env, lineNo)
+        );
+
+        const vf = openFiles[filename];
+
+        if (!vf) {
+          throw new PseudoRuntimeError(`File "${filename}" is not open.`, lineNo);
+        }
+
+        if (vf.mode !== "WRITE" && vf.mode !== "APPEND") {
+          throw new PseudoRuntimeError(
+            `File "${filename}" is not open for WRITE or APPEND.`,
+            lineNo
+          );
+        }
+
+        const value = await evalExpressionAsync(m[2], env, lineNo);
+        vf.lines.push(String(value));
+        traceRecord(lineNo, line, env);
+
+        continue;
+      }
+
+      if (/^CLOSEFILE\b/i.test(line)) {
+        const filename = await evalExpressionAsync(
+          line.replace(/^CLOSEFILE\s+/i, ""),
+          env,
+          lineNo
+        );
+
+        closeRuntimeFile(filename, lineNo);
+        traceRecord(lineNo, line, env);
+        continue;
+      }
+
+      /* END/structure markers are handled by their parent block. */
+      if (/^(THEN|ELSE|ENDIF|ENDCASE|NEXT|UNTIL|ENDWHILE|ENDPROCEDURE|ENDFUNCTION)\b/i.test(line)) {
+        continue;
+      }
+
+      const assignmentPos = findTopLevelAssignment(line);
+      if (assignmentPos >= 0) {
+        const target = line.slice(0, assignmentPos).trim();
+        const expression = line.slice(assignmentPos + 2).trim();
+
+        let value = await evalExpressionAsync(expression, env, lineNo);
+        setTarget(target, value, env, lineNo);
+        traceRecord(lineNo, line, env);
+        continue;
+      }
+
+      throw new PseudoRuntimeError(`Unknown or unsupported statement: ${line}`, lineNo);
+    }
+  }
+
+  async function executeCaseStatement(statement, env, lineNo) {
+    if (/^OUTPUT\b/i.test(statement)) {
+      await outputLine(statement, env, lineNo);
+      traceRecord(lineNo, statement, env);
+    } else if (/^CALL\b/i.test(statement)) {
+      await parseCall(statement, env, lineNo);
+      traceRecord(lineNo, statement, env);
+    } else {
+      const p = findTopLevelAssignment(statement);
+      if (p >= 0) {
+        const target = statement.slice(0, p).trim();
+        const expression = statement.slice(p + 2).trim();
+        const value = await evalExpressionAsync(expression, env, lineNo);
+        setTarget(target, value, env, lineNo);
+        traceRecord(lineNo, statement, env);
+      } else {
+        throw new PseudoRuntimeError(`Unsupported CASE action: ${statement}`, lineNo);
+      }
+    }
+  }
+
+  function extractRecordTypes(lines) {
+    const main = lines.slice();
+    const types = Object.create(null);
+    for (let i = 0; i < lines.length; i++) {
+      const clean = trimComment(lines[i]).trim();
+      const head = clean.match(/^TYPE\s+([A-Za-z][A-Za-z0-9]*)\s*$/i);
+      if (!head) continue;
+      const typeName = head[1];
+      const fields = [];
+      let j = i + 1;
+      for (; j < lines.length; j++) {
+        const inner = trimComment(lines[j]).trim();
+        if (/^ENDTYPE\b/i.test(inner)) break;
+        if (!inner) continue;
+        const fm = inner.match(/^DECLARE\s+([A-Za-z][A-Za-z0-9]*)\s*:\s*(INTEGER|REAL|CHAR|STRING|BOOLEAN|DATE)$/i);
+        if (!fm) throw new PseudoRuntimeError(`Unsupported record field declaration: ${inner}`, j + 1);
+        fields.push({ name: fm[1], type: fm[2].toUpperCase() });
+      }
+      if (j >= lines.length) throw new PseudoRuntimeError(`Missing ENDTYPE for ${typeName}.`, i + 1);
+      if (!fields.length) throw new PseudoRuntimeError(`TYPE ${typeName} must contain at least one field.`, i + 1);
+      types[typeName.toLowerCase()] = { name: typeName, fields };
+      for (let k = i; k <= j; k++) main[k] = '';
+      i = j;
+    }
+    return { main, types };
+  }
+
+  function validateSource(source) {
+    const lines = cleanSource(source);
+    const extracted = extractRecordTypes(lines);
+    const main = collectDefinitions(extracted.main);
+    const stack = [];
+
+    main.forEach(item => {
+      const line = trimComment(item.text).trim().toUpperCase();
+      if (!line) return;
+
+      if (/^IF\b/.test(line)) stack.push({ type: "IF", line: item.lineNo });
+      else if (/^ENDIF\b/.test(line)) {
+        const top = stack.pop();
+        if (!top || top.type !== "IF") {
+          throw new PseudoRuntimeError("ENDIF does not match an IF.", item.lineNo);
+        }
+      } else if (/^CASE\s+OF\b/.test(line)) stack.push({ type: "CASE", line: item.lineNo });
+      else if (/^ENDCASE\b/.test(line)) {
+        const top = stack.pop();
+        if (!top || top.type !== "CASE") {
+          throw new PseudoRuntimeError("ENDCASE does not match CASE.", item.lineNo);
+        }
+      } else if (/^FOR\b/.test(line)) stack.push({ type: "FOR", line: item.lineNo });
+      else if (/^NEXT\b/.test(line)) {
+        const top = stack.pop();
+        if (!top || top.type !== "FOR") {
+          throw new PseudoRuntimeError("NEXT does not match FOR.", item.lineNo);
+        }
+      } else if (/^WHILE\b/.test(line)) stack.push({ type: "WHILE", line: item.lineNo });
+      else if (/^ENDWHILE\b/.test(line)) {
+        const top = stack.pop();
+        if (!top || top.type !== "WHILE") {
+          throw new PseudoRuntimeError("ENDWHILE does not match WHILE.", item.lineNo);
+        }
+      } else if (/^REPEAT$/.test(line)) stack.push({ type: "REPEAT", line: item.lineNo });
+      else if (/^UNTIL\b/.test(line)) {
+        const top = stack.pop();
+        if (!top || top.type !== "REPEAT") {
+          throw new PseudoRuntimeError("UNTIL does not match REPEAT.", item.lineNo);
+        }
+      }
+    });
+
+    if (stack.length) {
+      const top = stack[stack.length - 1];
+      throw new PseudoRuntimeError(`Missing closing statement for ${top.type}.`, top.line);
+    }
+
+    return { lines, main, recordTypes: extracted.types };
+  }
+
+  async function compileAndRun() {
+    const source = editor.getValue();
+    output.textContent = "";
+    currentRunChangedFiles = new Set();
+
+    /* Do not run a text-file tab. */
+    const tab = activeTab();
+    if (tab && tab.kind === "file") {
+      setStatus("Text file • Not executable");
+      currentRunChangedFiles = null;
+      return;
+    }
+
+    tracePrepare(source);
+    traceActive = true;
+
+    try {
+      const result = validateSource(source);
+      const env = new Env();
+      Object.assign(env.recordDefs, result.recordTypes || {});
+
+      /* Start each run with no stale runtime handles. */
+      Object.keys(openFiles).forEach(key => delete openFiles[key]);
+
+      await executeBlock(result.main, env);
+
+      /* Save any WRITE file that was not explicitly CLOSEFILE'd. */
+      flushRuntimeWriteFiles();
+
+      const changedFiles = Array.from(currentRunChangedFiles);
+
+      changedFiles.forEach(name => {
+        if (Object.prototype.hasOwnProperty.call(browserFiles, name)) {
+          openFileAsTab(name);
+        }
+      });
+
+      currentRunChangedFiles = null;
+
+      if (changedFiles.length) {
+        showFilesView();
+        setStatus("Finished • Files updated");
+      } else {
+        try {
+          await generateFlowchart(source);
+          showFlowchartView();
+          setStatus("Finished • Flowchart ready");
+        } catch (flowError) {
+          showOutputView();
+          const flowMessage = flowError && flowError.message
+            ? flowError.message
+            : String(flowError);
+
+          output.appendChild(
+            document.createTextNode(
+              "\\n[Flowchart generation warning] " + flowMessage + "\\n"
+            )
+          );
+
+          setStatus("Finished • Flowchart unavailable");
+        }
+      }
+    } catch (e) {
+      currentRunChangedFiles = null;
+
+      if (e && e.__return) {
+        output.textContent += String(e.value) + "\\n";
+
+        try {
+          await generateFlowchart(source);
+          showFlowchartView();
+          setStatus("Finished • Flowchart ready");
+        } catch {
+          setStatus("Finished");
+        }
+
+        return;
+      }
+
+      const line = e && e.lineNo ? `Line ${e.lineNo}: ` : "";
+      output.textContent +=
+        line + (e && e.message ? e.message : String(e)) + "\\n";
+
+      setStatus("Error");
+    } finally {
+      traceActive = false;
+      renderTraceTable();
+    }
+  }
+
+  function checkSyntax() {
+    compilerProblems.textContent = "";
+    compilerProblems.hidden = false;
+    output.style.display = "none";
+    if (filesWrap) filesWrap.style.display = "none";
+    flowchartWrap.hidden = true;
+    const traceWrap = document.getElementById("traceTableWrap");
+    if (traceWrap) { traceWrap.hidden = true; traceWrap.style.display = "none"; }
+    outputViewBtn.classList.remove("active");
+    problemsViewBtn.classList.add("active");
+    flowchartViewBtn.classList.remove("active");
+    const traceViewBtn = document.getElementById("traceTableViewBtn"); if(traceViewBtn) traceViewBtn.classList.remove("active");
+    if(filesViewBtn) filesViewBtn.classList.remove("active");
+    viewerTitle.textContent = "Compiler / Problems";
+    viewerSubtitle.textContent = "Syntax validation and compiler diagnostics";
+    try {
+      validateSource(editor.getValue());
+      compilerProblems.textContent = "✓ Compilation check passed.\n\nNo syntax errors detected.";
+      setStatus("Syntax OK");
+    } catch (e) {
+      const line = e && e.lineNo ? `Line ${e.lineNo}: ` : "";
+      compilerProblems.textContent = "✗ COMPILER ERROR\n\n" + line + (e && e.message ? e.message : String(e));
+      setStatus("Syntax error");
+    }
+  }
+
+  function setStatus(text) {
+    saveState.textContent = text;
+    if (text === "Error" || text === "Syntax error") {
+      saveState.style.color = "#f18478";
+    } else if (text.startsWith("Finished") || text === "Syntax OK" || text === "Flowchart ready") {
+      saveState.style.color = "#6fd496";
+    } else {
+      saveState.style.color = "";
+    }
+  }
+
+  function clearOutput() {
+    output.textContent = "";
+    setStatus("Saved in browser");
+  }
+
+  function clearCode() {
+    const tab = activeTab();
+    if (!tab) return;
+
+    editor.setValue("");
+    tab.code = "";
+    tab.dirty = true;
+
+    if (tab.kind === "file" && tab.fileName) {
+      browserFiles[tab.fileName] = "";
+      saveBrowserFiles();
+    }
+
+    renderTabs();
+    scheduleSave();
+    editor.focus();
+  }
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(editor.getValue());
+    } catch {
+      editor.focus();
+      editor.execCommand("selectAll");
+      document.execCommand("copy");
+      editor.execCommand("goDocEnd");
+    }
+    setStatus("Copied");
+    setTimeout(() => setStatus("Saved in browser"), 1200);
+  }
+
+  function downloadCode() {
+    const tab = activeTab();
+    if (!tab) return;
+
+    const content = tab.kind === "file"
+      ? (browserFiles[tab.fileName] ?? editor.getValue())
+      : editor.getValue();
+
+    const filename = tab.kind === "file"
+      ? safeFileName(tab.name)
+      : fileNameSafe(tab.name);
+
+    const blob = new Blob([content], {
+      type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    setStatus("Downloaded");
+    setTimeout(() => setStatus("Saved in browser"), 1000);
+  }
+
+  function resetCode() {
+    const tab = activeTab();
+    if (!tab) return;
+
+    if (tab.kind === "file") {
+      if (!window.confirm(`Clear "${tab.name}"?`)) return;
+
+      editor.setValue("");
+      tab.code = "";
+      tab.dirty = false;
+      browserFiles[tab.fileName] = "";
+      saveBrowserFiles();
+    } else {
+      if (!window.confirm("Reset the current pseudocode file to the default code?")) {
+        return;
+      }
+
+      editor.setValue(DEFAULT_CODE);
+      tab.code = DEFAULT_CODE;
+      tab.dirty = false;
+    }
+
+    output.textContent = "";
+    showOutputView();
+    renderTabs();
+    saveWorkspace();
+    editor.focus();
+  }
+
+  // Fold FUNCTION / PROCEDURE blocks like a professional IDE.
+  CodeMirror.registerHelper("fold", "cambridge-9618", function(cm, start) {
+    const lineText = cm.getLine(start.line).trim();
+    const opener = /^(PROCEDURE|FUNCTION)\b/i.exec(lineText);
+    if (!opener) return null;
+    const isProc = opener[1].toUpperCase() === "PROCEDURE";
+    const closer = isProc ? /^ENDPROCEDURE\b/i : /^ENDFUNCTION\b/i;
+    for (let n = start.line + 1; n < cm.lineCount(); n++) {
+      if (closer.test(cm.getLine(n).trim())) {
+        if (n <= start.line + 1) return null;
+        return { from: CodeMirror.Pos(start.line, lineText.length), to: CodeMirror.Pos(n, cm.getLine(n).length) };
+      }
+    }
+    return null;
+  });
+
+  /* =========================================================
+     Editor setup
+     ========================================================= */
+
+  editor = CodeMirror.fromTextArea(textarea, {
+    mode: "cambridge-9618",
+    theme: "2210",
+    lineNumbers: true,
+    foldGutter: { rangeFinder: function(cm, start) { return CodeMirror.fold["cambridge-9618"](cm, start); } },
+    gutters: ["CodeMirror-foldgutter", "CodeMirror-linenumbers"],
+    foldOptions: { widget: " … folded block … " },
+    fold: "cambridge-9618",
+    indentUnit: 4,
+    tabSize: 4,
+    indentWithTabs: false,
+    smartIndent: true,
+    autoCloseBrackets: true,
+    matchBrackets: true,
+    styleActiveLine: true,
+    lineWrapping: false,
+    extraKeys: {
+      "Ctrl-Space": cm => CodeMirror.showHint(cm, pseudocodeHint, { completeSingle: false }),
+      "Ctrl-Enter": compileAndRun,
+      "Ctrl-Q": cm => cm.foldCode(cm.getCursor(), null, "toggle"),
+      "Cmd-Enter": compileAndRun,
+      "Ctrl-N": newTab,
+      "Cmd-N": newTab,
+      "Tab": cm => {
+        if (cm.somethingSelected()) cm.execCommand("indentMore");
+        else cm.replaceSelection("    ", "end");
+      }
+    }
+  });
+
+  let hintTimer = null;
+  editor.on("inputRead", (cm, change) => {
+    if (!change.text || !change.text[0]) return;
+    if (!/[A-Za-z]/.test(change.text[0])) return;
+
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => {
+      const cur = cm.getCursor();
+      const line = cm.getLine(cur.line).slice(0, cur.ch);
+      if (/[A-Za-z][A-Za-z0-9]*$/.test(line)) {
+        CodeMirror.showHint(cm, pseudocodeHint, { completeSingle: false });
+      }
+    }, 140);
+  });
+
+  editor.on("change", (cm, change) => {
+    const tab = activeTab();
+    if (!tab || change.origin === "setValue") return;
+
+    tab.code = cm.getValue();
+    tab.dirty = true;
+
+    if (tab.kind === "file" && tab.fileName) {
+      browserFiles[tab.fileName] = tab.code;
+      saveBrowserFiles();
+      tab.dirty = false;
+    }
+
+    renderTabs();
+    scheduleSave();
+    updateIndentGuides();
+  });
+
+  document.getElementById("runBtn").addEventListener("click", () => {
+    outputVisibility.checked = true;
+    applyOutputVisibility();
+    compileAndRun();
+  });
+
+  document.getElementById("checkBtn").addEventListener("click", () => {
+    outputVisibility.checked = true;
+    applyOutputVisibility();
+    showOutputView();
+    checkSyntax();
+  });
+
+  async function openTraceTable() {
+    const tab = activeTab();
+
+    if (tab && tab.kind === "file") {
+      setStatus("Select a pseudocode tab to trace");
+      return;
+    }
+
+    const currentSource = editor.getValue();
+    if (!traceSteps.length || traceSource !== currentSource) {
+      await compileAndRun();
+    }
+
+    showTraceTableView();
+    if (!traceSteps.length) {
+      document.getElementById("traceTableEmpty").innerHTML =
+        "<div><strong>No executed steps to display</strong><br>Fix any syntax/runtime errors and run the pseudocode again.</div>";
+    }
+  }
+
+  const traceActionButton = document.getElementById("traceTableBtn");
+  const traceViewButton = document.getElementById("traceTableViewBtn");
+  const traceDownloadButton = document.getElementById("downloadTraceCsvBtn");
+  const traceClearButton = document.getElementById("clearTraceBtn");
+
+  if (traceActionButton) {
+    traceActionButton.addEventListener("click", openTraceTable);
+  }
+  if (traceViewButton) {
+    traceViewButton.addEventListener("click", openTraceTable);
+  }
+  if (traceDownloadButton) {
+    traceDownloadButton.addEventListener("click", downloadTraceCsv);
+  }
+  if (traceClearButton) {
+    traceClearButton.addEventListener("click", clearTraceTable);
+  }
+
+  document.getElementById("flowchartBtn").addEventListener("click", async () => {
+    outputVisibility.checked = true;
+    applyOutputVisibility();
+
+    try {
+      validateSource(editor.getValue());
+      await generateFlowchart(editor.getValue());
+      showFlowchartView();
+      setStatus("Flowchart ready");
+    } catch (e) {
+      showOutputView();
+      const line = e && e.lineNo ? `Line ${e.lineNo}: ` : "";
+      output.textContent = "✗ " + line + (e && e.message ? e.message : String(e));
+      setStatus("Flowchart error");
+    }
+  });
+
+  outputViewBtn.addEventListener("click", showOutputView);
+    if (problemsViewBtn) problemsViewBtn.addEventListener("click", checkSyntax);
+
+  if (filesBtn) filesBtn.addEventListener("click", showFilesView);
+  if (filesViewBtn) filesViewBtn.addEventListener("click", showFilesView);
+
+  const createTxtBtn = document.getElementById("createTxtBtn");
+  const refreshFilesBtn = document.getElementById("refreshFilesBtn");
+
+  if (createTxtBtn) {
+    createTxtBtn.addEventListener("click", createBrowserTextFile);
+  }
+
+  if (refreshFilesBtn) {
+    refreshFilesBtn.addEventListener("click", renderFileList);
+  }
+
+  const importTxtBtn = document.getElementById("importTxtBtn");
+  const importTxtInput = document.getElementById("importTxtInput");
+
+  if (importTxtBtn && importTxtInput) {
+    importTxtBtn.addEventListener("click", () => importTxtInput.click());
+
+    importTxtInput.addEventListener("change", async () => {
+      const file = importTxtInput.files && importTxtInput.files[0];
+      if (!file) return;
+
+      try {
+        const content = normalizeFileContent(await file.text());
+        const name = safeFileName(file.name);
+
+        if (
+          Object.prototype.hasOwnProperty.call(browserFiles, name) &&
+          !window.confirm(`"${name}" already exists. Replace it?`)
+        ) {
+          importTxtInput.value = "";
+          return;
+        }
+
+        browserFiles[name] = content;
+        saveBrowserFiles();
+        openFileAsTab(name);
+        showFilesView();
+        setStatus(`Imported ${name}`);
+      } catch (error) {
+        output.textContent = "Could not import file: " + (error.message || String(error));
+        showOutputView();
+        setStatus("File import error");
+      } finally {
+        importTxtInput.value = "";
+      }
+    });
+  }
+
+  flowchartViewBtn.addEventListener("click", async () => {
+    try {
+      if (!flowchart.innerHTML.trim() || flowchart.innerHTML.includes("flowchart-empty")) {
+        await generateFlowchart(editor.getValue());
+      }
+      showFlowchartView();
+    } catch (e) {
+      showOutputView();
+      output.textContent = (e && e.message) ? e.message : String(e);
+      setStatus("Flowchart error");
+    }
+  });
+
+  /*
+    Flowchart downloads
+    -------------------
+    The current build had the buttons in the page but no click handlers.
+    Attach both handlers here and catch failures so the user sees a
+    useful status message instead of a silent no-op.
+  */
+  const downloadFlowchartSvgBtn = document.getElementById("downloadFlowchartSvgBtn");
+  const downloadFlowchartPdfBtn = document.getElementById("downloadFlowchartPdfBtn");
+
+  if (downloadFlowchartSvgBtn) {
+    downloadFlowchartSvgBtn.addEventListener("click", async () => {
+      try {
+        /*
+          Ensure a current diagram exists before downloading.
+        */
+        if (!flowchart.innerHTML.trim() || !flowchart.querySelector("svg")) {
+          await generateFlowchart(editor.getValue());
+        }
+
+        downloadFlowchartSvg();
+        setStatus("Flowchart SVG downloaded");
+      } catch (e) {
+        const message = e && e.message ? e.message : String(e);
+        output.textContent = "Flowchart download error: " + message;
+        showOutputView();
+        setStatus("Flowchart download error");
+      }
+    });
+  }
+
+  if (downloadFlowchartPdfBtn) {
+    downloadFlowchartPdfBtn.addEventListener("click", async () => {
+      try {
+        if (!flowchart.innerHTML.trim() || !flowchart.querySelector("svg")) {
+          await generateFlowchart(editor.getValue());
+        }
+
+        await downloadFlowchartPdf();
+        setStatus("Flowchart PDF downloaded");
+      } catch (e) {
+        const message = e && e.message ? e.message : String(e);
+        output.textContent = "PDF download error: " + message;
+        showOutputView();
+        setStatus("PDF download error");
+      }
+    });
+  }
+
+  document.getElementById("clearOutputBtn").addEventListener("click", clearOutput);
+  document.getElementById("clearCodeBtn").addEventListener("click", clearCode);
+  document.getElementById("copyBtn").addEventListener("click", copyCode);
+  document.getElementById("downloadBtn").addEventListener("click", downloadCode);
+  document.getElementById("renameBtn").addEventListener("click", renameTab);
+  document.getElementById("resetBtn").addEventListener("click", resetCode);
+  document.getElementById("newTabTop").addEventListener("click", newTab);
+  tabPlus.addEventListener("click", newTab);
+  outputVisibility.addEventListener("change", applyOutputVisibility);
+  const restoreOutputDockBtn = document.getElementById("restoreOutputDockBtn");
+  restoreOutputDockBtn.addEventListener("click", () => {
+    outputVisibility.checked = true;
+    applyOutputVisibility();
+    showOutputView();
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      outputVisibility.checked = !outputVisibility.checked;
+      applyOutputVisibility();
+      if (outputVisibility.checked) showOutputView();
+    }
+  });
+
+  createIndentGuideLayer();
+
+  showOutputView();
+
+  const workspace = loadWorkspace();
+  tabs = workspace.tabs;
+  activeTabId = workspace.activeTabId;
+  outputVisibility.checked = workspace.outputVisible !== false;
+
+  const initial = activeTab();
+
+  if (initial && !initial.kind) {
+    initial.kind = "pseudo";
+    initial.fileName = null;
+  }
+
+  applyTabToEditor(initial);
+
+  renderTabs();
+  renderFileList();
+  showOutputView();
+  applyOutputVisibility();
+  editor.refresh();
+  updateIndentGuides();
+  editor.focus();
+
+  window.addEventListener("beforeunload", () => {
+    const tab = activeTab();
+
+    if (tab) {
+      tab.code = editor.getValue();
+
+      if (tab.kind === "file" && tab.fileName) {
+        browserFiles[tab.fileName] = tab.code;
+
+        try {
+          localStorage.setItem(
+            FILES_STORAGE_KEY,
+            JSON.stringify(browserFiles)
+          );
+        } catch {}
+      }
+    }
+
+    saveWorkspace();
+  });
+})();
+</script>
+
+<style>
+/* IDE extension pack — compact, horizontally scrollable tool ribbon */
+.ide-extra-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;padding:7px 10px;background:var(--panel-2);border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;scrollbar-color:var(--accent) var(--panel-2);max-width:100%;min-height:43px;box-sizing:border-box}
+.ide-extra-bar button,.ide-mini-btn{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;cursor:pointer;font-size:12px;font-weight:600;flex:0 0 auto;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}
+.ide-extra-bar button:hover,.ide-mini-btn:hover{border-color:var(--accent);background:var(--tab-active);transform:translateY(-1px)}
+.ide-extra-bar button:focus-visible,.ide-mini-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ide-extra-bar::-webkit-scrollbar{height:7px}.ide-extra-bar::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}.ide-extra-bar::-webkit-scrollbar-track{background:var(--panel-2)}
+.toolbar{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;max-width:100%;padding-bottom:4px}
+.toolbar>*{flex:0 0 auto}
+.ide-mini-map{position:absolute;right:0;top:0;bottom:0;width:72px;z-index:4;overflow:hidden;background:rgba(28,38,49,.78);border-left:1px solid var(--border);font:4px/5px monospace;color:#9daab7;white-space:pre;opacity:.65;cursor:pointer;display:none}
+.CodeMirror.ide-minimap-on .ide-mini-map{display:block}.CodeMirror.ide-minimap-on .CodeMirror-scroll{margin-right:72px!important}
+.ide-break-gutter{width:14px}.ide-break-marker{color:#f15b5b;font-size:13px;cursor:pointer;line-height:1}
+.ide-modal{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px}
+.ide-modal-card{max-width:760px;width:100%;max-height:80vh;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;color:var(--text);box-shadow:0 20px 50px #0008}
+.ide-modal-card pre{white-space:pre-wrap;background:var(--editor);padding:12px;border-radius:8px;overflow:auto}.ide-modal-card h3{margin-top:0}
+.ide-modal-card button{background:var(--accent);border:0;border-radius:8px;color:white;padding:8px 12px;cursor:pointer}
+.ide-array-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ide-array-cell{border:1px solid var(--border);border-radius:8px;padding:9px;min-width:54px;text-align:center;background:var(--panel-2)}.ide-array-cell small{display:block;color:var(--muted)}
+body.ide-light{--bg:#f3f5f7;--panel:#fff;--panel-2:#e8edf2;--editor:#fff;--terminal:#f7f8fa;--border:#cbd5df;--border-soft:#dce2e8;--text:#1b2430;--muted:#526171;--tab:#eef2f6;--tab-active:#fff}
+.ide-dock-separator{height:7px;cursor:row-resize;background:linear-gradient(var(--border),var(--panel));flex:0 0 7px}
+ .ide-break-line{background:rgba(255,70,70,.13)}
+/* Light mode must theme the CodeMirror surface, gutters and syntax tokens together. */
+body.ide-light .CodeMirror,body.ide-light .CodeMirror-scroll,body.ide-light .CodeMirror-sizer,body.ide-light .CodeMirror-gutters{background:#ffffff!important;color:#202b36!important}
+body.ide-light .CodeMirror{border-color:#c7d0da!important}
+body.ide-light .CodeMirror-gutters{background:#f0f3f7!important;border-right:1px solid #d3dbe4!important}
+body.ide-light .CodeMirror-linenumber{color:#8491a0!important}
+body.ide-light .CodeMirror-activeline-background{background:rgba(45,115,190,.08)!important}
+body.ide-light .CodeMirror-selected{background:#cfe4ff!important}
+body.ide-light .CodeMirror-cursor{border-left:1px solid #25364a!important}
+body.ide-light .cm-s-2210 span.cm-keyword{color:#9b5900!important;font-weight:700}
+body.ide-light .cm-s-2210 span.cm-type{color:#075ea8!important;font-weight:700}
+body.ide-light .cm-s-2210 span.cm-builtin{color:#007d83!important}
+body.ide-light .cm-s-2210 span.cm-variable{color:#243342!important}
+body.ide-light .cm-s-2210 span.cm-variable-2{color:#006f9f!important}
+body.ide-light .cm-s-2210 span.cm-number{color:#1765b5!important}
+body.ide-light .cm-s-2210 span.cm-string{color:#137a43!important}
+body.ide-light .cm-s-2210 span.cm-comment{color:#77828d!important;font-style:italic}
+body.ide-light .cm-s-2210 span.cm-operator{color:#c13737!important;font-weight:700}
+body.ide-light .cm-s-2210 span.cm-atom{color:#7545ad!important;font-weight:700}
+body.ide-light .cm-s-2210 span.cm-meta{color:#7545ad!important}
+body.ide-light .cm-s-2210 span.cm-def{color:#087b42!important;font-weight:700}
+body.ide-light .CodeMirror-foldmarker{color:#536273!important;background:#e6edf5!important}
+body.ide-light .CodeMirror-foldgutter-open,body.ide-light .CodeMirror-foldgutter-folded{color:#287b50!important}
+body.ide-light .ide-mini-map{background:rgba(235,241,247,.96)!important;color:#596a7b!important}
+body.ide-light .ide-break-line{background:rgba(220,55,55,.1)!important}
+body.ide-light .ide-modal-card pre{background:#f2f5f8!important;color:#1e2936!important}
+ .ide-library-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.ide-library-entry{display:flex;flex-direction:column;text-align:left;gap:5px;padding:9px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:8px;cursor:pointer}.ide-library-entry:hover{border-color:var(--accent)}.ide-library-entry small{opacity:.7}
+</style>
+<script>
+(function(){
+  const cm=window.editor; // exposed below if available
+  const findEditor=()=>window.__showmikEditor||document.querySelector('.CodeMirror')?.CodeMirror;
+  const e=findEditor(); if(!e)return;
+  const toolbar=document.querySelector('.toolbar');
+  const extra=document.createElement('div');extra.className='ide-extra-bar';extra.innerHTML=
+    '<button data-cmd="format">Format Code</button><button data-cmd="find">Find</button><button data-cmd="replace">Replace</button><button data-cmd="goto">Go to Line</button><button data-cmd="foldall">Fold All</button><button data-cmd="unfoldall">Unfold All</button><button data-cmd="theme">Light/Dark</button><button data-cmd="minimap">Minimap</button><button data-cmd="breakpoints">Clear Breakpoints</button><button data-cmd="learn">Learning Mode</button><button data-cmd="arrays">Array Visualizer</button><button data-cmd="library">9618 Code Library</button>';
+  if(toolbar)toolbar.insertAdjacentElement('afterend',extra);
+  const breakpoints=new Set();
+  const marker=line=>{const m=document.createElement('span');m.className='ide-break-marker';m.textContent='●';m.title='Breakpoint';return m;};
+  e.setOption('gutters', ['ide-break-gutter','CodeMirror-foldgutter','CodeMirror-linenumbers']);
+  e.on('gutterClick',(cm,line,gutter)=>{if(gutter==='ide-break-gutter'){if(breakpoints.has(line)){breakpoints.delete(line);cm.setGutterMarker(line,gutter,null);cm.removeLineClass(line,'background','ide-break-line')}else{breakpoints.add(line);cm.setGutterMarker(line,gutter,marker());cm.addLineClass(line,'background','ide-break-line')} }});
+  function foldRanges(){const rows=[];for(let i=0;i<e.lineCount();i++){const t=e.getLine(i).trim().toUpperCase();let op=null,cl=null;
+    if(/^IF\b.*\bTHEN\s*$/.test(t)){op='IF';cl='ENDIF'}else if(/^CASE\b/.test(t)){op='CASE';cl='ENDCASE'}else if(/^FOR\b/.test(t)){op='FOR';cl='NEXT'}else if(/^WHILE\b/.test(t)){op='WHILE';cl='ENDWHILE'}else if(/^REPEAT\s*$/.test(t)){op='REPEAT';cl='UNTIL'}else if(/^PROCEDURE\b/.test(t)){op='PROCEDURE';cl='ENDPROCEDURE'}else if(/^FUNCTION\b/.test(t)){op='FUNCTION';cl='ENDFUNCTION'}
+    if(op)rows.push({i,op,cl});}return rows;}
+  // Replace fold finder with a nesting-aware block matcher.
+  CodeMirror.registerHelper('fold','cambridge-9618',function(cm,start){const t=cm.getLine(start.line).trim().toUpperCase();const opening=/^(IF\b.*\bTHEN\s*$|CASE\b|FOR\b|WHILE\b|REPEAT\s*$|PROCEDURE\b|FUNCTION\b)/.exec(t);if(!opening)return null;
+    let kind=t.startsWith('IF')?'IF':t.startsWith('CASE')?'CASE':t.startsWith('FOR')?'FOR':t.startsWith('WHILE')?'WHILE':t.startsWith('REPEAT')?'REPEAT':t.startsWith('PROCEDURE')?'PROCEDURE':'FUNCTION';
+    const closeMap={IF:'ENDIF',CASE:'ENDCASE',FOR:'NEXT',WHILE:'ENDWHILE',REPEAT:'UNTIL',PROCEDURE:'ENDPROCEDURE',FUNCTION:'ENDFUNCTION'};const stack=[kind];
+    const openerRx=/^(IF\b.*\bTHEN\s*$|CASE\b|FOR\b|WHILE\b|REPEAT\s*$|PROCEDURE\b|FUNCTION\b)/;const closerRx=/^(ENDIF|ENDCASE|NEXT\b|ENDWHILE|UNTIL\b|ENDPROCEDURE|ENDFUNCTION)\b/;
+    for(let n=start.line+1;n<cm.lineCount();n++){const x=cm.getLine(n).trim().toUpperCase();if(openerRx.test(x)){const k=x.startsWith('IF')?'IF':x.startsWith('CASE')?'CASE':x.startsWith('FOR')?'FOR':x.startsWith('WHILE')?'WHILE':x.startsWith('REPEAT')?'REPEAT':x.startsWith('PROCEDURE')?'PROCEDURE':'FUNCTION';stack.push(k);continue;}
+      const c=closerRx.exec(x);if(c){const ckey=c[1].startsWith('NEXT')?'FOR':c[1].startsWith('UNTIL')?'REPEAT':c[1].startsWith('END')?c[1].replace(/^END/,''):'?';const normalized=ckey==='PROCEDURE'?'PROCEDURE':ckey==='FUNCTION'?'FUNCTION':ckey==='WHILE'?'WHILE':ckey==='IF'?'IF':ckey==='CASE'?'CASE':ckey==='FOR'?'FOR':ckey==='REPEAT'?'REPEAT':ckey;
+        if(normalized===stack[stack.length-1]){stack.pop();if(!stack.length)return {from:CodeMirror.Pos(start.line,cm.getLine(start.line).length),to:CodeMirror.Pos(n,cm.getLine(n).length)};}}
+    }return null;});
+  function formatCode(){const src=e.getValue(),lines=src.split(/\r?\n/),out=[];let indent=0;const opener=/^(IF\b.*\bTHEN|CASE\b|FOR\b|WHILE\b|REPEAT\b|PROCEDURE\b|FUNCTION\b)/i;const closers=/^(ENDIF|ENDCASE|NEXT\b|ENDWHILE|UNTIL\b|ENDPROCEDURE|ENDFUNCTION|ELSE\b|OTHERWISE\b)/i;for(let raw of lines){let s=raw.trim();if(!s){out.push('');continue;}if(closers.test(s))indent=Math.max(0,indent-1);s=s.replace(/\s*(<-|<=|>=|<>|=|\+|-|\*|\/|\bMOD\b|\bDIV\b)\s*/gi,' $1 ').replace(/\s+,\s*/g,', ').replace(/\s*:\s*/g,' : ').replace(/\s+/g,' ');out.push('    '.repeat(indent)+s);if(opener.test(raw.trim()))indent++;if(/^ELSE\b|^OTHERWISE\b/i.test(raw.trim()))indent++;if(/^ENDIF\b/i.test(raw.trim())){} }
+    e.setValue(out.join('\n'));e.focus();}
+  function unfoldAll(){for(let i=0;i<e.lineCount();i++)e.foldCode(CodeMirror.Pos(i,0),null,'unfold');}
+  function foldAll(){for(let i=0;i<e.lineCount();i++)e.foldCode(CodeMirror.Pos(i,0),null,'fold');}
+  function find(){const q=prompt('Find text:');if(!q)return;const text=e.getValue(),at=text.indexOf(q);if(at<0){alert('Not found');return;}const a=e.posFromIndex(at),b=e.posFromIndex(at+q.length);e.setSelection(a,b);e.scrollIntoView(a,100);e.focus();}
+  function replace(){const q=prompt('Find:');if(!q)return;const r=prompt('Replace with:');if(r===null)return;const v=e.getValue();e.setValue(v.split(q).join(r));e.focus();}
+  function goLine(){const n=parseInt(prompt('Go to line (1-'+e.lineCount()+'):'));if(!n||n<1||n>e.lineCount())return;e.setCursor(n-1,0);e.scrollIntoView({line:n-1,ch:0},100);e.focus();}
+  function minimap(){let map=e.getWrapperElement().querySelector('.ide-mini-map');if(!map){map=document.createElement('div');map.className='ide-mini-map';e.getWrapperElement().appendChild(map);map.addEventListener('click',ev=>{const rect=map.getBoundingClientRect(),fraction=(ev.clientY-rect.top)/rect.height;e.scrollTo(null,fraction*e.getScrollInfo().height);});}map.textContent=e.getValue().split('\n').map(x=>x.slice(0,80)).join('\n');e.getWrapperElement().classList.toggle('ide-minimap-on');}
+  function learning(){const code=e.getValue(),lines=code.split('\n');const summary=[];summary.push('Code overview: '+lines.length+' lines.');if(/\bINPUT\b/i.test(code))summary.push('• Reads data from the user.');if(/\bOUTPUT\b/i.test(code))summary.push('• Displays data or messages.');if(/\bFOR\b/i.test(code))summary.push('• Contains a FOR loop; inspect the start, end and step values.');if(/\bWHILE\b/i.test(code))summary.push('• Contains a WHILE loop; check its condition before each iteration.');if(/\bREPEAT\b/i.test(code))summary.push('• Contains a REPEAT loop; its condition is checked after the loop body.');if(/\bIF\b/i.test(code))summary.push('• Uses selection (IF).');if(/\bCASE\b/i.test(code))summary.push('• Uses CASE selection.');if(/\bARRAY\b/i.test(code))summary.push('• Declares or uses an array.');if(/\bPROCEDURE\b/i.test(code))summary.push('• Defines a procedure.');if(/\bFUNCTION\b/i.test(code))summary.push('• Defines a function.');showModal('Learning Mode',summary.join('\n')+'\n\nThis overview is a code-pattern guide, not an AI-generated correctness judgement.');}
+  function arrayVisualizer(){const code=e.getValue(),decl=[...code.matchAll(/DECLARE\s+(\w+)\s*\[\s*(\d+)\s*\]\s*:\s*(\w+)/gi)];const found=decl.map(m=>({name:m[1],n:+m[2],type:m[3]}));if(!found.length){showModal('Array Visualizer','No simple fixed-size array declaration was detected.\n\nSupported visualizer declaration pattern: DECLARE Name[5] : INTEGER');return;}let html='<p>Detected arrays (visual preview; no live interpreter binding):</p>';for(const a of found){html+='<h4>'+a.name+' ['+a.n+'] : '+a.type+'</h4><div class="ide-array-grid">';for(let i=0;i<a.n;i++)html+='<div class="ide-array-cell"><small>Index '+i+'</small>—</div>';html+='</div>';}showModal('Array Visualizer',html,true);}
+  function libraryInsert(){
+    const groups=[
+      {name:'String & Character',items:[
+        ['LEFT("Text", 3)','LEFT(string, length)'],['RIGHT("Text", 3)','RIGHT(string, length)'],['MID("Text", 2, 3)','MID(string, start, length)'],['LENGTH("Text")','LENGTH(string / array)'],['TO_UPPER("text")','TO_UPPER(CHAR or STRING)'],['TO_LOWER("TEXT")','TO_LOWER(CHAR or STRING)'],['LCASE("TEXT")','Legacy alias'],['UCASE("text")','Legacy alias'],['ASC(\'A\')','ASCII code of CHAR'],['CHR(65)','ASCII value to CHAR'] ]},
+      {name:'Numeric & Conversion',items:[
+        ['INT(27.5415)','Integer part of REAL'],['ROUND(27.5415, 2)','Round to decimal places'],['RAND(87)','Random REAL from 0 to x'],['RANDOM()','Random value 0 to 1 (extension)'],['NUM_TO_STR(12.5)','Number to STRING'],['STR_TO_NUM("12.5")','STRING to numeric'],['IS_NUM("-12.36")','Numeric-string validation'],['DIV(10, 3)','Integer quotient (library form)'],['MOD(10, 3)','Remainder (library form)'] ]},
+      {name:'Date Library',items:[
+        ['DAY(04/10/2003)','Day of month'],['MONTH(04/10/2003)','Month number'],['YEAR(04/10/2003)','Year'],['DAYINDEX(09/05/2023)','Sunday=1 through Saturday=7'],['SETDATE(26, 10, 2003)','Create DATE'],['TODAY()','Current DATE'] ]},
+      {name:'File Operations',items:[
+        ['EOF("FileName")','EOF — file must be open FOR READ'],['OPENFILE "FileName" FOR READ','Open text file for reading'],['OPENFILE "FileName" FOR WRITE','Create / overwrite file'],['OPENFILE "FileName" FOR APPEND','Append to file'],['READFILE "FileName", Line','Read a line into STRING'],['WRITEFILE "FileName", Line','Write a line'],['CLOSEFILE "FileName"','Close file'] ]},
+      {name:'Cambridge Structures',items:[
+        ['TYPE StudentRecord\n    DECLARE Name : STRING\n    DECLARE Score : INTEGER\nENDTYPE','Record TYPE template'],['TYPE TIntPointer = ^INTEGER','Pointer type declaration'],['TYPE Season = (Spring, Summer, Autumn, Winter)','Enumerated type'],['TYPE LetterSet = SET OF CHAR','Set type'],['DECLARE Student : StudentRecord','Declare record variable'],['Student.Score ← 0','Record field assignment'],['Student.Name','Access a record field'],['MyPointer ← ^Student','Pointer assignment (syntax template)'],['NextValue ← MyPointer^','Dereference pointer (syntax template)'] ]},
+      {name:'Algorithms & ADTs',items:[
+        ['// Linked-list node template\nTYPE Node\n    DECLARE Data : INTEGER\n    DECLARE Next : ^Node\nENDTYPE','Node record with pointer'],['// Stack template\nTYPE Stack\n    DECLARE Items : ARRAY[1:100] OF INTEGER\n    DECLARE Top : INTEGER\nENDTYPE','Stack structure template'],['// Queue template\nTYPE Queue\n    DECLARE Items : ARRAY[1:100] OF INTEGER\n    DECLARE Front : INTEGER\n    DECLARE Rear : INTEGER\nENDTYPE','Queue structure template'],['// Binary tree node template\nTYPE TreeNode\n    DECLARE Data : INTEGER\n    DECLARE Left : ^TreeNode\n    DECLARE Right : ^TreeNode\nENDTYPE','Binary tree node template'],['// Bubble sort skeleton\nFOR Pass ← 1 TO N - 1\n    FOR Index ← 1 TO N - Pass\n        IF Data[Index] > Data[Index + 1] THEN\n            Temp ← Data[Index]\n            Data[Index] ← Data[Index + 1]\n            Data[Index + 1] ← Temp\n        ENDIF\n    NEXT Index\nNEXT Pass','Bubble sort skeleton'],['// Binary search skeleton\nLow ← 1\nHigh ← N\nFound ← FALSE\nWHILE Low <= High AND Found = FALSE\n    Mid ← (Low + High) DIV 2\n    IF Data[Mid] = Target THEN\n        Found ← TRUE\n    ELSE\n        IF Data[Mid] < Target THEN\n            Low ← Mid + 1\n        ELSE\n            High ← Mid - 1\n        ENDIF\n    ENDIF\nENDWHILE','Binary search skeleton'],['// Insertion sort skeleton\nFOR Index ← 2 TO N\n    Current ← Data[Index]\n    Position ← Index - 1\n    WHILE Position >= 1 AND Data[Position] > Current\n        Data[Position + 1] ← Data[Position]\n        Position ← Position - 1\n    ENDWHILE\n    Data[Position + 1] ← Current\nNEXT Index','Insertion sort skeleton'],['// Array insertion (shift right)\nFOR Index ← N TO InsertPosition STEP -1\n    Data[Index + 1] ← Data[Index]\nNEXT Index\nData[InsertPosition] ← NewValue','Insert into array by shifting'] ]},
+      {name:'Program Templates',items:[
+        ['PROCEDURE ProcedureName()\n    // statements\nENDPROCEDURE\n\nCALL ProcedureName()','Procedure scaffold'],['FUNCTION FunctionName(Value : INTEGER) RETURNS INTEGER\n    RETURN Value\nENDFUNCTION','Function scaffold'],['PROCEDURE Swap(BYREF X : INTEGER, Y : INTEGER)\n    Temp ← X\n    X ← Y\n    Y ← Temp\nENDPROCEDURE','BYREF swap scaffold'],['CASE OF Choice\n    1 :\n        // statements\n    OTHERWISE :\n        // default\nENDCASE','CASE template'],['REPEAT\n    // statements\nUNTIL Condition','REPEAT loop'],['FOR Index ← 1 TO N STEP 1\n    // statements\nNEXT Index','FOR loop'] ]}
+    ];
+    let html='<div class="ide-library-tools"><input id="ideLibSearch" placeholder="Search functions, templates or keywords…" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);box-sizing:border-box;margin:0 0 12px"><div class="ide-library-list">';
+    groups.forEach((g,gi)=>{html+='<section class="ide-library-group"><h4>'+g.name+'</h4>';g.items.forEach((a,i)=>{html+='<button class="ide-library-entry" data-g="'+gi+'" data-i="'+i+'"><code>'+a[0].replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</code><small>'+a[1]+'</small></button>';});html+='</section>';});
+    html+='</div></div>';
+    const modal=document.createElement('div');modal.className='ide-modal ide-library-modal';modal.innerHTML='<div class="ide-modal-card"><div class="ide-library-header"><div><h3>Cambridge 9618 Code Library</h3><small>Click an item to insert at your cursor or replace selected code.</small></div><button class="close">Close</button></div><div class="ide-modal-body">'+html+'</div></div>';modal.querySelector('.close').onclick=()=>modal.remove();
+    const search=modal.querySelector('#ideLibSearch');search.addEventListener('input',()=>{const q=search.value.toLowerCase();modal.querySelectorAll('.ide-library-entry').forEach(b=>{b.style.display=(b.textContent.toLowerCase().includes(q))?'flex':'none';});modal.querySelectorAll('.ide-library-group').forEach(g=>{g.style.display=[...g.querySelectorAll('.ide-library-entry')].some(b=>b.style.display!=='none')?'block':'none';});});
+    modal.addEventListener('click',ev=>{const b=ev.target.closest('[data-g][data-i]');if(b){const snippet=groups[Number(b.dataset.g)].items[Number(b.dataset.i)][0];const sel=e.getSelection();const cur=e.getCursor();e.replaceSelection(snippet,'around');e.focus();modal.remove();}if(ev.target===modal)modal.remove();});document.body.appendChild(modal);search.focus();
+  }
+  function showModal(title,body,isHTML){const modal=document.createElement('div');modal.className='ide-modal';modal.innerHTML='<div class="ide-modal-card"><h3>'+title+'</h3><div class="ide-modal-body"></div><button class="close">Close</button></div>';const content=modal.querySelector('.ide-modal-body');if(isHTML)content.innerHTML=body;else{const pre=document.createElement('pre');pre.textContent=body;content.appendChild(pre);}modal.querySelector('.close').onclick=()=>modal.remove();modal.addEventListener('click',ev=>{if(ev.target===modal)modal.remove();});document.body.appendChild(modal);}
+  extra.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;switch(b.dataset.cmd){case'format':formatCode();break;case'find':find();break;case'replace':replace();break;case'goto':goLine();break;case'foldall':foldAll();break;case'unfoldall':unfoldAll();break;case'theme':document.body.classList.toggle('ide-light');break;case'minimap':minimap();break;case'breakpoints':breakpoints.clear();for(let i=0;i<e.lineCount();i++){e.setGutterMarker(i,'ide-break-gutter',null);e.removeLineClass(i,'background','ide-break-line');}break;case'learn':learning();break;case'arrays':arrayVisualizer();break;}});
+  e.on('change',()=>{const map=e.getWrapperElement().querySelector('.ide-mini-map');if(map)map.textContent=e.getValue().split('\n').map(x=>x.slice(0,80)).join('\n');});
+  document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='f'){ev.preventDefault();find();}if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='h'){ev.preventDefault();replace();}if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='g'){ev.preventDefault();goLine();}});
+})();
+</script>
+
+</body>
+</html>
+
+<style>
+.ide-library-modal .ide-modal-card{max-width:1040px;max-height:88vh;display:flex;flex-direction:column}.ide-library-modal .ide-modal-body{overflow:auto}.ide-library-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.ide-library-header small{color:var(--muted)}.ide-library-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.ide-library-group{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--panel-2)}.ide-library-group h4{margin:4px 4px 10px;color:var(--accent)}.ide-library-entry{display:flex;flex-direction:column;text-align:left;gap:5px;padding:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:8px;cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:7px;width:100%;box-sizing:border-box}.ide-library-entry code{white-space:pre-wrap;overflow-wrap:anywhere}.ide-library-entry small{opacity:.72}.ide-library-entry:hover{border-color:var(--accent);transform:translateY(-1px)}.ide-library-modal .close{flex:0 0 auto}
+</style>
